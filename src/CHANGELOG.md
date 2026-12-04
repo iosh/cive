@@ -1,5 +1,11 @@
 # cive
 
+## 0.8.6
+
+### Patch Changes
+
+- 5ff66f9: Fix log formatting to use the correct RPC fields for `logIndex` and `transactionLogIndex`.
+
 ## 0.8.5
 
 ### Patch Changes
