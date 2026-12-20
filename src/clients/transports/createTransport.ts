@@ -1,9 +1,9 @@
+import { createTransport as viemCreateTransport } from 'viem'
 import type { ErrorType } from '../../errors/utils.js'
+import type { Account } from '../../types/account.js'
 import type { Chain } from '../../types/chain.js'
-
 import type { EIP1193RequestFn } from '../../types/eip1193.js'
-import { buildRequest } from '../../utils/buildRequest.js'
-import { uid as uid_ } from '../../utils/uid.js'
+import type { OneOf } from '../../types/utils.js'
 import type { ClientConfig } from '../createClient.js'
 
 export type TransportConfig<
@@ -14,6 +14,17 @@ export type TransportConfig<
   name: string
   /** The key of the transport. */
   key: string
+  /** Methods to include or exclude from executing RPC requests. */
+  methods?:
+    | OneOf<
+        | {
+            include?: string[] | undefined
+          }
+        | {
+            exclude?: string[] | undefined
+          }
+      >
+    | undefined
   /** The JSON-RPC request function that matches the EIP-1193 request spec. */
   request: eip1193RequestFn
   /** The base delay (in ms) between retries. */
@@ -33,6 +44,7 @@ export type Transport<
 > = <chain extends Chain | undefined = Chain>({
   chain,
 }: {
+  account?: Account | undefined
   chain?: chain | undefined
   pollingInterval?: ClientConfig['pollingInterval'] | undefined
   retryCount?: TransportConfig['retryCount'] | undefined
@@ -52,29 +64,10 @@ export function createTransport<
   type extends string,
   rpcAttributes extends Record<string, any>,
 >(
-  {
-    key,
-    name,
-    request,
-    retryCount = 3,
-    retryDelay = 150,
-    timeout,
-    type,
-  }: TransportConfig<type>,
+  config: TransportConfig<type>,
   value?: rpcAttributes | undefined,
 ): ReturnType<Transport<type, rpcAttributes>> {
-  const uid = uid_()
-  return {
-    config: {
-      key,
-      name,
-      request,
-      retryCount,
-      retryDelay,
-      timeout,
-      type,
-    },
-    request: buildRequest(request, { retryCount, retryDelay, uid }),
-    value,
-  }
+  return viemCreateTransport(config as any, value) as unknown as ReturnType<
+    Transport<type, rpcAttributes>
+  >
 }

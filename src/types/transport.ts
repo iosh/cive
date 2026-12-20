@@ -9,7 +9,7 @@ export type GetPollOptions<transport extends Transport> =
       ? {
           batch?: undefined
           /**
-           * Whether or not the WebSocket Transport should poll the JSON-RPC, rather than using `eth_subscribe`.
+           * Whether or not the WebSocket Transport should poll the JSON-RPC, rather than using `cfx_subscribe`.
            * @default false
            */
           poll?: false | undefined

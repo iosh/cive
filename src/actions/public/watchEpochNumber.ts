@@ -33,7 +33,7 @@ export type WatchEpochNumberParameters<
       ? {
           emitMissed?: undefined
           emitOnBegin?: undefined
-          /** Whether or not the WebSocket Transport should poll the JSON-RPC, rather than using `eth_subscribe`. */
+          /** Whether or not the WebSocket Transport should poll the JSON-RPC, rather than using `cfx_subscribe`. */
           poll?: false | undefined
           pollingInterval?: undefined
         }
@@ -68,8 +68,12 @@ export function watchEpochNumber<
     epochTag,
   }: WatchEpochNumberParameters<transport>,
 ): WatchEpochNumberReturnType {
+  const supportsEpochSubscription =
+    !epochTag || epochTag === 'latest_mined' || epochTag === 'latest_state'
+
   const enablePolling = (() => {
     if (typeof poll_ !== 'undefined') return poll_
+    if (!supportsEpochSubscription) return true
     if (client.transport.type === 'webSocket') return false
     if (
       client.transport.type === 'fallback' &&
@@ -87,6 +91,7 @@ export function watchEpochNumber<
       emitOnBegin,
       emitMissed,
       pollingInterval,
+      epochTag,
     ])
 
     return observe(observerId, { onEpochNumber, onError }, (emit) =>
@@ -136,6 +141,7 @@ export function watchEpochNumber<
       client.uid,
       emitOnBegin,
       emitMissed,
+      epochTag,
     ])
 
     return observe(observerId, { onEpochNumber, onError }, (emit) => {
@@ -156,10 +162,13 @@ export function watchEpochNumber<
           })()
 
           const { unsubscribe: unsubscribe_ } = await transport.subscribe({
-            params: ['newHeads'],
+            params:
+              epochTag === 'latest_mined' || epochTag === 'latest_state'
+                ? ['epochs', epochTag]
+                : ['epochs'],
             onData(data: any) {
               if (!active) return
-              const epochNumber = hexToBigInt(data.result?.number)
+              const epochNumber = hexToBigInt(data.result?.epochNumber)
               emit.onEpochNumber(epochNumber, prevEpochNumber)
               prevEpochNumber = epochNumber
             },
@@ -170,7 +179,7 @@ export function watchEpochNumber<
           unsubscribe = unsubscribe_
           if (!active) unsubscribe()
         } catch (err) {
-          onError?.(err as Error)
+          emit.onError?.(err as Error)
         }
       })()
       return () => unsubscribe()

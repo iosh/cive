@@ -126,7 +126,7 @@ type ErrorResult<error> = {
   error: error
 }
 type Subscription<result, error> = {
-  method: 'eth_subscription'
+  method: 'cfx_subscription'
   error?: undefined
   result?: undefined
   params:

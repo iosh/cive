@@ -1,9 +1,10 @@
-import type { CreateTransportErrorType, TransportConfig } from 'viem'
-import { TransactionRejectedRpcError, UserRejectedRequestError } from 'viem'
+import { fallback as viemFallback } from 'viem'
 import type { ErrorType } from '../../errors/utils.js'
-import type { Chain } from '../../types/chain.js'
-import { wait } from '../../utils/wait.js'
-import { type Transport, createTransport } from './createTransport.js'
+import type {
+  CreateTransportErrorType,
+  Transport,
+  TransportConfig,
+} from './createTransport.js'
 
 // TODO: Narrow `method` & `params` types.
 export type OnResponseFn = (
@@ -31,6 +32,13 @@ type RankOptions = {
    * @default client.pollingInterval
    */
   interval?: number | undefined
+  /**
+   * Ping method to determine latency.
+   * Defaults to `cfx_epochNumber` for Conflux Core Space.
+   */
+  ping?: (parameters: {
+    transport: ReturnType<Transport>
+  }) => Promise<unknown> | undefined
   /**
    * The number of previous samples to perform ranking on.
    * @default 10
@@ -71,6 +79,8 @@ export type FallbackTransportConfig = {
   retryCount?: TransportConfig['retryCount'] | undefined
   /** The base delay (in ms) between retries. */
   retryDelay?: TransportConfig['retryDelay'] | undefined
+  /** Callback on whether an error should throw or try the next transport in the fallback. */
+  shouldThrow?: (error: Error) => boolean | undefined
 }
 
 export type FallbackTransport<
@@ -87,194 +97,25 @@ export type FallbackTransport<
 
 export type FallbackTransportErrorType = CreateTransportErrorType | ErrorType
 
+const defaultConfluxPing: NonNullable<RankOptions['ping']> = ({ transport }) =>
+  transport.request({ method: 'cfx_epochNumber' })
+
 export function fallback<const transports extends readonly Transport[]>(
   transports_: transports,
   config: FallbackTransportConfig = {},
 ): FallbackTransport<transports> {
-  const {
-    key = 'fallback',
-    name = 'Fallback',
-    rank = false,
-    retryCount,
-    retryDelay,
-  } = config
-  return (({ chain, pollingInterval = 4_000, timeout, ...rest }) => {
-    let transports = transports_
+  const rank =
+    config.rank === true
+      ? { ping: defaultConfluxPing }
+      : typeof config.rank === 'object'
+        ? { ping: defaultConfluxPing, ...config.rank }
+        : config.rank
 
-    let onResponse: OnResponseFn = () => {}
-
-    const transport = createTransport(
-      {
-        key,
-        name,
-        async request({ method, params }) {
-          const fetch = async (i = 0): Promise<any> => {
-            const transport = transports[i]({
-              ...rest,
-              chain,
-              retryCount: 0,
-              timeout,
-            })
-            try {
-              const response = await transport.request({
-                method,
-                params,
-              } as any)
-
-              onResponse({
-                method,
-                params: params as unknown[],
-                response,
-                transport,
-                status: 'success',
-              })
-
-              return response
-            } catch (err) {
-              onResponse({
-                error: err as Error,
-                method,
-                params: params as unknown[],
-                transport,
-                status: 'error',
-              })
-
-              if (shouldThrow(err as Error)) throw err
-
-              // If we've reached the end of the fallbacks, throw the error.
-              if (i === transports.length - 1) throw err
-
-              // Otherwise, try the next fallback.
-              return fetch(i + 1)
-            }
-          }
-          return fetch()
-        },
-        retryCount,
-        retryDelay,
-        type: 'fallback',
-      },
-      {
-        onResponse: (fn: OnResponseFn) => (onResponse = fn),
-        transports: transports.map((fn) => fn({ chain, retryCount: 0 })),
-      },
-    )
-
-    if (rank) {
-      const rankOptions = (typeof rank === 'object' ? rank : {}) as RankOptions
-      rankTransports({
-        chain,
-        interval: rankOptions.interval ?? pollingInterval,
-        onTransports: (transports_) => (transports = transports_ as transports),
-        sampleCount: rankOptions.sampleCount,
-        timeout: rankOptions.timeout,
-        transports,
-        weights: rankOptions.weights,
-      })
-    }
-    return transport
-  }) as FallbackTransport<transports>
-}
-
-function shouldThrow(error: Error) {
-  if ('code' in error && typeof error.code === 'number') {
-    if (
-      error.code === TransactionRejectedRpcError.code ||
-      error.code === UserRejectedRequestError.code ||
-      error.code === 5000 // CAIP UserRejectedRequestError
-    )
-      return true
-  }
-  return false
-}
-
-/** @internal */
-export function rankTransports({
-  chain,
-  interval = 4_000,
-  onTransports,
-  sampleCount = 10,
-  timeout = 1_000,
-  transports,
-  weights = {},
-}: {
-  chain?: Chain | undefined
-  interval: RankOptions['interval']
-  onTransports: (transports: readonly Transport[]) => void
-  sampleCount?: RankOptions['sampleCount'] | undefined
-  timeout?: RankOptions['timeout'] | undefined
-  transports: readonly Transport[]
-  weights?: RankOptions['weights'] | undefined
-}) {
-  const { stability: stabilityWeight = 0.7, latency: latencyWeight = 0.3 } =
-    weights
-
-  type SampleData = { latency: number; success: number }
-  type Sample = SampleData[]
-  const samples: Sample[] = []
-
-  const rankTransports_ = async () => {
-    // 1. Take a sample from each Transport.
-    const sample: Sample = await Promise.all(
-      transports.map(async (transport) => {
-        const transport_ = transport({ chain, retryCount: 0, timeout })
-
-        const start = Date.now()
-        let end: number
-        let success: number
-        try {
-          await transport_.request({ method: 'net_listening' })
-          success = 1
-        } catch {
-          success = 0
-        } finally {
-          end = Date.now()
-        }
-        const latency = end - start
-        return { latency, success }
-      }),
-    )
-
-    // 2. Store the sample. If we have more than `sampleCount` samples, remove
-    // the oldest sample.
-    samples.push(sample)
-    if (samples.length > sampleCount) samples.shift()
-
-    // 3. Calculate the max latency from samples.
-    const maxLatency = Math.max(
-      ...samples.map((sample) =>
-        Math.max(...sample.map(({ latency }) => latency)),
-      ),
-    )
-
-    // 4. Calculate the score for each Transport.
-    const scores = transports
-      .map((_, i) => {
-        const latencies = samples.map((sample) => sample[i].latency)
-        const meanLatency =
-          latencies.reduce((acc, latency) => acc + latency, 0) /
-          latencies.length
-        const latencyScore = 1 - meanLatency / maxLatency
-
-        const successes = samples.map((sample) => sample[i].success)
-        const stabilityScore =
-          successes.reduce((acc, success) => acc + success, 0) /
-          successes.length
-
-        if (stabilityScore === 0) return [0, i]
-        return [
-          latencyWeight * latencyScore + stabilityWeight * stabilityScore,
-          i,
-        ]
-      })
-      .sort((a, b) => b[0] - a[0])
-
-    // 5. Sort the Transports by score.
-    onTransports(scores.map(([, i]) => transports[i]))
-
-    // 6. Wait, and then rank again.
-    await wait(interval)
-    rankTransports_()
-  }
-  rankTransports_()
+  return viemFallback(
+    transports_ as any,
+    {
+      ...config,
+      rank,
+    } as any,
+  ) as unknown as FallbackTransport<transports>
 }

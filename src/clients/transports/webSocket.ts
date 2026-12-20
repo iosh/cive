@@ -1,17 +1,20 @@
 import {
-  type GetSocketRpcClientParameters,
-  type SocketRpcClient,
-  getSocket,
-  getWebSocketRpcClient,
-} from 'viem/utils'
-import { RpcRequestError } from '../../errors/request.js'
-import {
+  RpcRequestError,
+  SocketClosedError,
   UrlRequiredError,
   type UrlRequiredErrorType,
-} from '../../errors/transport.js'
+  WebSocketRequestError,
+} from 'viem'
+import {
+  type GetSocketRpcClientParameters,
+  type Socket,
+  type SocketRpcClient,
+  getSocketRpcClient,
+} from 'viem/utils'
+import type { Address } from '../../accounts/types.js'
 import type { ErrorType } from '../../errors/utils.js'
-import type { Hash } from '../../types/misc.js'
-import type { RpcResponse } from '../../types/rpc.js'
+import type { Hash, LogTopic } from '../../types/misc.js'
+import type { RpcRequest, RpcResponse } from '../../types/rpc.js'
 
 import {
   type CreateTransportErrorType,
@@ -24,6 +27,7 @@ export type GetWebSocketRpcClientOptions = Pick<
   GetSocketRpcClientParameters,
   'keepAlive' | 'reconnect'
 >
+
 type WebSocketTransportSubscribeParameters = {
   onData: (data: RpcResponse) => void
   onError?: ((error: any) => void) | undefined
@@ -36,13 +40,26 @@ type WebSocketTransportSubscribeReturnType = {
 
 type WebSocketTransportSubscribe = {
   subscribe(
-    args: WebSocketTransportSubscribeParameters & {
-      /**
-       * @description Add information about compiled contracts
-       * @link https://hardhat.org/hardhat-network/docs/reference#hardhat_addcompilationresult
-       */
-      params: ['newHeads']
-    },
+    args: WebSocketTransportSubscribeParameters &
+      (
+        | {
+            params: ['newHeads']
+          }
+        | {
+            params: ['epochs'] | ['epochs', 'latest_mined' | 'latest_state']
+          }
+        | {
+            params:
+              | ['logs']
+              | [
+                  'logs',
+                  {
+                    address?: Address | Address[] | undefined
+                    topics?: LogTopic[] | undefined
+                  },
+                ]
+          }
+      ),
   ): Promise<WebSocketTransportSubscribeReturnType>
 }
 
@@ -54,6 +71,8 @@ export type WebSocketTransportConfig = {
   keepAlive?: GetWebSocketRpcClientOptions['keepAlive'] | undefined
   /** The key of the WebSocket transport. */
   key?: TransportConfig['key'] | undefined
+  /** Methods to include or exclude from executing RPC requests. */
+  methods?: TransportConfig['methods'] | undefined
   /** The name of the WebSocket transport. */
   name?: TransportConfig['name'] | undefined
   /**
@@ -86,6 +105,187 @@ export type WebSocketTransportErrorType =
   | UrlRequiredErrorType
   | ErrorType
 
+const wrappedClients = new WeakMap<
+  SocketRpcClient<WebSocket>,
+  SocketRpcClient<WebSocket>
+>()
+
+function getWebSocketConstructor(): typeof WebSocket {
+  const ctor =
+    globalThis.WebSocket ??
+    (typeof window !== 'undefined' ? window.WebSocket : undefined) ??
+    (typeof self !== 'undefined' ? self.WebSocket : undefined)
+  if (!ctor)
+    throw new Error(
+      'WebSocket is not available in this environment. Please use Node.js >= 22 or provide a global WebSocket implementation.',
+    )
+  return ctor
+}
+
+function toInternalSubscriptionMethod(method: string) {
+  if (method === 'cfx_subscribe') return 'eth_subscribe'
+  if (method === 'cfx_unsubscribe') return 'eth_unsubscribe'
+  return method
+}
+
+function toConfluxSubscriptionMethod(method: string) {
+  if (method === 'eth_subscribe') return 'cfx_subscribe'
+  if (method === 'eth_unsubscribe') return 'cfx_unsubscribe'
+  return method
+}
+
+async function getConfluxWebSocketRpcClient(
+  url: string,
+  options: GetWebSocketRpcClientOptions | undefined = {},
+): Promise<SocketRpcClient<WebSocket>> {
+  const { keepAlive, reconnect } = options
+
+  const innerClient = await getSocketRpcClient<WebSocket>({
+    async getSocket({ onClose, onError, onOpen, onResponse }) {
+      const WebSocketCtor = getWebSocketConstructor()
+      const socket = new WebSocketCtor(url)
+
+      function onClose_() {
+        socket.removeEventListener('close', onClose_)
+        socket.removeEventListener('message', onMessage)
+        socket.removeEventListener('error', onError)
+        socket.removeEventListener('open', onOpen)
+        onClose()
+      }
+      function onMessage({ data }: MessageEvent) {
+        if (typeof data === 'string' && data.trim().length === 0) return
+
+        try {
+          const _data = JSON.parse(data)
+          // Bridge Conflux `cfx_subscription` notifications to viem's
+          // `getSocketRpcClient`, which tracks subscriptions under
+          // `eth_subscription`.
+          onResponse(
+            _data.method === 'cfx_subscription'
+              ? { ..._data, method: 'eth_subscription' }
+              : _data,
+          )
+        } catch (error) {
+          onError(error as Error)
+        }
+      }
+
+      socket.addEventListener('close', onClose_)
+      socket.addEventListener('message', onMessage)
+      socket.addEventListener('error', onError)
+      socket.addEventListener('open', onOpen)
+
+      if (socket.readyState === WebSocketCtor.CONNECTING) {
+        await new Promise<void>((resolve, reject) => {
+          const handleOpen = () => {
+            socket.removeEventListener('error', handleError)
+            resolve()
+          }
+          const handleError = (event: Event) => {
+            socket.removeEventListener('open', handleOpen)
+            reject(event)
+          }
+          socket.addEventListener('open', handleOpen, { once: true })
+          socket.addEventListener('error', handleError, { once: true })
+        })
+      }
+
+      const { close: close_ } = socket
+
+      return Object.assign(socket, {
+        close() {
+          close_.bind(socket)()
+          onClose_()
+        },
+        ping() {
+          try {
+            if (
+              socket.readyState === socket.CLOSED ||
+              socket.readyState === socket.CLOSING
+            )
+              throw new WebSocketRequestError({
+                url: socket.url,
+                cause: new SocketClosedError({ url: socket.url }),
+              })
+
+            const body: RpcRequest = {
+              jsonrpc: '2.0',
+              id: null as any,
+              method: 'cfx_epochNumber',
+              params: [],
+            }
+            socket.send(JSON.stringify(body))
+          } catch (error) {
+            onError(error as Error)
+          }
+        },
+        request({ body }) {
+          if (
+            socket.readyState === socket.CLOSED ||
+            socket.readyState === socket.CLOSING
+          )
+            throw new WebSocketRequestError({
+              body,
+              url: socket.url,
+              cause: new SocketClosedError({ url: socket.url }),
+            })
+
+          const wireBody =
+            body.method === 'eth_subscribe' || body.method === 'eth_unsubscribe'
+              ? { ...body, method: toConfluxSubscriptionMethod(body.method) }
+              : body
+          return socket.send(JSON.stringify(wireBody))
+        },
+      } as Socket<WebSocket>)
+    },
+    keepAlive,
+    key: 'cive-webSocket',
+    reconnect,
+    url,
+  })
+
+  const cached = wrappedClients.get(innerClient)
+  if (cached) return cached
+
+  const client: SocketRpcClient<WebSocket> = {
+    close() {
+      innerClient.close()
+    },
+    get socket() {
+      return innerClient.socket
+    },
+    request({ body, onError, onResponse }) {
+      const internalBody =
+        body.method === 'cfx_subscribe' || body.method === 'cfx_unsubscribe'
+          ? { ...body, method: toInternalSubscriptionMethod(body.method) }
+          : body
+      return innerClient.request({
+        body: internalBody,
+        onError,
+        onResponse(response) {
+          onResponse(
+            response.method === 'eth_subscription'
+              ? ({ ...response, method: 'cfx_subscription' } as any)
+              : response,
+          )
+        },
+      })
+    },
+    requestAsync({ body, timeout }) {
+      const internalBody =
+        body.method === 'cfx_subscribe' || body.method === 'cfx_unsubscribe'
+          ? { ...body, method: toInternalSubscriptionMethod(body.method) }
+          : body
+      return innerClient.requestAsync({ body: internalBody, timeout })
+    },
+    requests: innerClient.requests,
+    subscriptions: innerClient.subscriptions,
+    url: innerClient.url,
+  }
+  wrappedClients.set(innerClient, client)
+  return client
+}
+
 /**
  * @description Creates a WebSocket transport that connects to a JSON-RPC API.
  */
@@ -97,6 +297,7 @@ export function webSocket(
   const {
     keepAlive,
     key = 'webSocket',
+    methods,
     name = 'WebSocket JSON-RPC',
     reconnect,
     retryDelay,
@@ -105,17 +306,19 @@ export function webSocket(
     const retryCount = config.retryCount ?? retryCount_
     const timeout = timeout_ ?? config.timeout ?? 10_000
     const url_ = url || chain?.rpcUrls.default.webSocket?.[0]
+    const wsRpcClientOpts = { keepAlive, reconnect }
     if (!url_) throw new UrlRequiredError()
     return createTransport(
       {
         key,
+        methods,
         name,
         async request({ method, params }) {
           const body = { method, params }
-          const rpcClient = await getWebSocketRpcClient(url_, {
-            keepAlive,
-            reconnect,
-          })
+          const rpcClient = await getConfluxWebSocketRpcClient(
+            url_,
+            wsRpcClientOpts,
+          )
           const { error, result } = await rpcClient.requestAsync({
             body,
             timeout,
@@ -134,55 +337,76 @@ export function webSocket(
         type: 'webSocket',
       },
       {
-        getSocket() {
-          return getSocket(url_)
+        async getSocket() {
+          const rpcClient = await getConfluxWebSocketRpcClient(
+            url_,
+            wsRpcClientOpts,
+          )
+          return Object.assign(rpcClient.socket, {
+            requests: rpcClient.requests,
+            subscriptions: rpcClient.subscriptions,
+          })
         },
         getRpcClient() {
-          return getWebSocketRpcClient(url_)
+          return getConfluxWebSocketRpcClient(url_, wsRpcClientOpts)
         },
         async subscribe({ params, onData, onError }: any) {
-          const rpcClient = await getWebSocketRpcClient(url_)
-          const { result: subscriptionId } = await new Promise<any>(
-            (resolve, reject) =>
-              rpcClient.request({
-                body: {
-                  method: 'eth_subscribe',
-                  params,
-                },
-                onError(error) {
-                  reject(error)
-                  onError?.(error)
+          const rpcClient = await getConfluxWebSocketRpcClient(
+            url_,
+            wsRpcClientOpts,
+          )
+          // Updated when the subscription is re-established after a reconnect.
+          let subscriptionId: Hash
+          let unsubscribed = false
+          function unsubscribe() {
+            unsubscribed = true
+            const promise = rpcClient.requestAsync({
+              body: {
+                method: 'cfx_unsubscribe',
+                params: [subscriptionId],
+              },
+              timeout,
+            }) as Promise<RpcResponse<boolean>>
+            // The listener is already removed, and callers such as `watchEpochNumber`
+            // do not await, so a failure must not become an unhandled rejection.
+            promise.catch(() => {})
+            return promise
+          }
+          await new Promise<any>((resolve, reject) =>
+            rpcClient.request({
+              body: {
+                method: 'cfx_subscribe',
+                params,
+              },
+              onError(error) {
+                reject(error)
+                onError?.(error)
+                return
+              },
+              onResponse(response) {
+                if (response.error) {
+                  reject(response.error)
+                  onError?.(response.error)
                   return
-                },
-                onResponse(response) {
-                  if (response.error) {
-                    reject(response.error)
-                    onError?.(response.error)
-                    return
-                  }
+                }
 
-                  if (typeof response.id === 'number') {
-                    resolve(response)
-                    return
-                  }
-                  if (response.method !== 'eth_subscription') return
-                  onData(response.params)
-                },
-              }),
+                if (typeof response.id === 'number') {
+                  subscriptionId = response.result
+                  // Re-subscribed while an unsubscribe was in flight.
+                  if (unsubscribed) unsubscribe()
+                  resolve(response)
+                  return
+                }
+                if (response.method !== ('cfx_subscription' as any)) return
+                onData((response as any).params)
+              },
+            }),
           )
           return {
-            subscriptionId,
-            async unsubscribe() {
-              return new Promise<any>((resolve) =>
-                rpcClient.request({
-                  body: {
-                    method: 'eth_unsubscribe',
-                    params: [subscriptionId],
-                  },
-                  onResponse: resolve,
-                }),
-              )
+            get subscriptionId() {
+              return subscriptionId
             },
+            unsubscribe,
           }
         },
       },

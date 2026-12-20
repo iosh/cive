@@ -1,7 +1,8 @@
-import { afterAll, beforeAll, expect, test } from 'vitest'
+import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest'
 import { devConflux } from '~test/src/conflux/client.js'
 
-import { describe } from 'node:test'
+import { createClient } from '../../clients/createClient.js'
+import { webSocket } from '../../clients/transports/webSocket.js'
 import { wait } from '../../utils/wait.js'
 import { mine } from '../test/mine.js'
 import {
@@ -339,5 +340,71 @@ describe('poll', () => {
     await mine(client, { blocks: 1 })
     await wait(110)
     expect(epochNumbers).toMatchInlineSnapshot('[]')
+  })
+})
+
+describe('subscribe', () => {
+  test('default (webSocket cfx_subscribe epochs)', async () => {
+    const wsClient = createClient({
+      chain: devConflux.chain,
+      transport: webSocket(devConflux.rpcUrl.ws, {
+        keepAlive: false,
+        reconnect: false,
+      }),
+    })
+
+    const rpcClient = await wsClient.transport.getRpcClient()
+    const epochNumbers: OnEpochNumberParameter[] = []
+    let unwatch: (() => void) | undefined
+    try {
+      unwatch = watchEpochNumber(wsClient, {
+        onEpochNumber: (epochNumber) => epochNumbers.push(epochNumber),
+      })
+
+      await vi.waitFor(() => {
+        expect(rpcClient.subscriptions.size).toBe(1)
+      })
+
+      await mine(client, { blocks: 1 })
+      await mine(client, { blocks: 1 })
+
+      await vi.waitFor(() => {
+        expect(epochNumbers.length).toBeGreaterThanOrEqual(2)
+      })
+      expect(epochNumbers[1]).toBeGreaterThan(epochNumbers[0])
+    } finally {
+      unwatch?.()
+      rpcClient.close()
+    }
+  })
+
+  test('falls back to polling for epochTag unsupported by cfx_subscribe', async () => {
+    const wsClient = createClient({
+      chain: devConflux.chain,
+      pollingInterval: 100,
+      transport: webSocket(devConflux.rpcUrl.ws, {
+        keepAlive: false,
+        reconnect: false,
+      }),
+    })
+
+    const rpcClient = await wsClient.transport.getRpcClient()
+    const epochNumbers: OnEpochNumberParameter[] = []
+    let unwatch: (() => void) | undefined
+    try {
+      unwatch = watchEpochNumber(wsClient, {
+        epochTag: 'earliest',
+        onEpochNumber: (epochNumber) => epochNumbers.push(epochNumber),
+      })
+
+      await vi.waitFor(() => {
+        expect(epochNumbers.length).toBeGreaterThanOrEqual(1)
+      })
+      expect(epochNumbers[0]).toBe(0n)
+      expect(rpcClient.subscriptions.size).toBe(0)
+    } finally {
+      unwatch?.()
+      rpcClient.close()
+    }
   })
 })
