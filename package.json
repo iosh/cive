@@ -9,7 +9,7 @@
     "build:cjs": "tsc --project ./tsconfig.build.json --module commonjs --outDir ./src/_cjs --removeComments --verbatimModuleSyntax false && printf '{\"type\":\"commonjs\"}' > ./src/_cjs/package.json",
     "build:esm": "tsc --project ./tsconfig.build.json --module es2020 --outDir ./src/_esm && printf '{\"type\": \"module\",\"sideEffects\":false}' > ./src/_esm/package.json",
     "build:types": "tsc --project ./tsconfig.build.json --module esnext --declarationDir ./src/_types --emitDeclarationOnly --declaration --declarationMap",
-    "changeset:prepublish": "bun ./scripts/prepublishOnly.ts && pnpm build",
+    "changeset:prepublish": "pnpm build && node ./scripts/prepublishOnly.ts",
     "changeset:publish": "pnpm changeset:prepublish && changeset publish",
     "changeset:version": "changeset version && pnpm install --lockfile-only  && pnpm format",
     "clean": "rm -rf *.tsbuildinfo src/*.tsbuildinfo src/_esm src/_cjs src/_types",
@@ -18,12 +18,11 @@
     "check:types": "tsc --noEmit",
     "docs:dev": "pnpm --filter site dev",
     "docs:build": "pnpm --filter site build",
-    "prepublishOnly": "bun ./scripts/prepublishOnly.ts"
+    "prepublishOnly": "node ./scripts/prepublishOnly.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "1.8.3",
     "@changesets/cli": "^3.0.3",
-    "@types/bun": "^1.1.11",
     "@types/node": "catalog:",
     "typescript": "catalog:",
     "vitest": "^5.1.1"

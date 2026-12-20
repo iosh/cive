@@ -2,14 +2,14 @@ import type { Hash } from 'viem'
 import type { Client } from '../../clients/createClient.js'
 import type { Transport } from '../../clients/transports/createTransport.js'
 import type { Chain } from '../../types/chain.js'
-import type { Trace } from '../../types/tract.js'
-import { formatTract } from '../../utils/formatters/tract.js'
+import type { LocalizedTrace } from '../../types/trace.js'
+import { formatLocalizedTrace } from '../../utils/formatters/trace.js'
 
 export type TraceTransactionParameters = {
   transactionHash: Hash
 }
 
-export type TraceTransactionReturnType = Trace
+export type TraceTransactionReturnType = LocalizedTrace[] | null
 
 export async function traceTransaction<TChain extends Chain | undefined>(
   client: Client<Transport, TChain>,
@@ -20,5 +20,6 @@ export async function traceTransaction<TChain extends Chain | undefined>(
     params: [transactionHash],
   })
 
-  return formatTract(result)
+  if (!result) return null
+  return result.map(formatLocalizedTrace)
 }

@@ -33,6 +33,11 @@ import {
   estimateContractGasAndCollateral,
 } from '../../actions/public/estimateContractGasAndCollateral.js'
 import {
+  type EstimateFeesPerGasParameters,
+  type EstimateFeesPerGasReturnType,
+  estimateFeesPerGas,
+} from '../../actions/public/estimateFeesPerGas.js'
+import {
   type EstimateGasAndCollateralParameters,
   type EstimateGasAndCollateralReturnType,
   estimateGasAndCollateral,
@@ -309,6 +314,11 @@ import {
   uninstallFilter,
 } from '../../actions/public/uninstallFilter.js'
 import {
+  type VerifyHashParameters,
+  type VerifyHashReturnType,
+  verifyHash,
+} from '../../actions/public/verifyHash.js'
+import {
   type VerifyMessageParameters,
   type VerifyMessageReturnType,
   verifyMessage,
@@ -344,6 +354,7 @@ import type {
   MaybeAbiEventName,
   MaybeExtractEventArgsFromAbi,
 } from '../../types/contract.js'
+import type { FeeValuesType } from '../../types/fee.js'
 import type { Client } from '../createClient.js'
 import type { Transport } from '../transports/createTransport.js'
 
@@ -405,6 +416,17 @@ export type PublicActions<
    */
   getGasPrice: () => Promise<GetGasPriceReturnType>
 
+  /**
+   * Returns an estimate for the fees per gas for a transaction to be likely included in the next block.
+   */
+  estimateFeesPerGas: <
+    type extends FeeValuesType = 'eip1559',
+    chainOverride extends Chain | undefined = undefined,
+  >(
+    args?:
+      | EstimateFeesPerGasParameters<TChain, chainOverride, type>
+      | undefined,
+  ) => Promise<EstimateFeesPerGasReturnType<type>>
   /**
    * Returns the current priority fee per gas in Drip.
    * - JSON-RPC Method: [`cfx_maxPriorityFeePerGas`](https://doc.confluxnetwork.org/docs/core/build/json-rpc/cfx-namespace#cfx_maxPriorityFeePerGas)
@@ -1063,6 +1085,13 @@ export type PublicActions<
   ) => Promise<MulticallReturnType<contracts, allowFailure>>
 
   /**
+   * Verify that a hash was signed by the provided address.
+   * @param args - {@link VerifyHashParameters}
+   * @returns - {@link VerifyHashReturnType}
+   */
+  verifyHash: (args: VerifyHashParameters) => Promise<VerifyHashReturnType>
+
+  /**
    * Verify that a message was signed by the provided address.
    * @param args - {@link VerifyMessageParameters}
    * @returns  - {@link VerifyMessageReturnType}
@@ -1095,6 +1124,7 @@ export function publicActions<
     getBestBlockHash: () => getBestBlockHash(client),
     getEpochNumber: (args) => getEpochNumber(client, args),
     getGasPrice: () => getGasPrice(client),
+    estimateFeesPerGas: (args) => estimateFeesPerGas(client, args),
     estimateMaxPriorityFeePerGas: () => estimateMaxPriorityFeePerGas(client),
     getFeeHistory: (args) => getFeeHistory(client, args),
     getBlocksByEpoch: (args) => getBlocksByEpoch(client, args),
@@ -1167,6 +1197,7 @@ export function publicActions<
     waitForTransactionReceipt: (args) =>
       waitForTransactionReceipt(client, args),
     multicall: (args) => multicall(client, args),
+    verifyHash: (args) => verifyHash(client, args),
     verifyMessage: (args) => verifyMessage(client, args),
     verifyTypedData: (args) => verifyTypedData(client, args),
   }

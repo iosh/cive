@@ -7,6 +7,7 @@ import type {
   RpcDeposit,
   RpcFeeHistory,
   RpcGasAndCollateral,
+  RpcLocalizedTrace,
   RpcLog,
   RpcLogFilter,
   RpcNodeState,
@@ -19,7 +20,6 @@ import type {
   RpcReward,
   RpcSponsor,
   RpcSupply,
-  RpcTrace,
   RpcTraceBlock,
   RpcTransactionReceipt,
   RpcTransactionRequest,
@@ -88,6 +88,39 @@ export type EIP1193Provider = Prettify<
     request: EIP1193RequestFn<EIP1474Methods>
   }
 >
+
+export type AddConfluxChainParameter = {
+  /** A 0x-prefixed hexadecimal string */
+  chainId: string
+  /** The chain name. */
+  chainName: string
+  /** Native currency for the chain. */
+  nativeCurrency?:
+    | {
+        name: string
+        symbol: string
+        decimals: number
+      }
+    | undefined
+  rpcUrls: readonly string[]
+  blockExplorerUrls?: string[] | undefined
+  iconUrls?: string[] | undefined
+}
+
+export type WatchAssetParams = {
+  /** Token type. */
+  type: 'CRC20' | 'ERC20'
+  options: {
+    /** The address of the token contract */
+    address: Address
+    /** A ticker symbol or shorthand, up to 11 characters */
+    symbol: string
+    /** The number of token decimals */
+    decimals: number
+    /** A string url of the token logo */
+    image?: string | undefined
+  }
+}
 
 export type WalletPermissionCaveat = {
   type: string
@@ -692,7 +725,7 @@ export type PublicRpcSchema = [
   {
     Method: 'trace_block'
     Parameters: [blockHash: Hash]
-    ReturnType: RpcTraceBlock
+    ReturnType: RpcTraceBlock | null
   },
   /**
    * @description Get transaction's trace by it's hash
@@ -701,7 +734,7 @@ export type PublicRpcSchema = [
   {
     Method: 'trace_transaction'
     Parameters: [txHash: Hash]
-    ReturnType: RpcTrace
+    ReturnType: RpcLocalizedTrace[] | null
   },
   {
     Method: 'cfx_chainId'
@@ -781,9 +814,24 @@ export type WalletRpcSchema = [
     ReturnType: Hex
   },
   {
+    Method: 'wallet_addConfluxChain'
+    Parameters: [chain: AddConfluxChainParameter]
+    ReturnType: null
+  },
+  {
+    Method: 'wallet_getPermissions'
+    Parameters?: undefined
+    ReturnType: WalletPermission[]
+  },
+  {
     Method: 'wallet_switchConfluxChain'
     Parameters: [chain: { chainId: string }]
     ReturnType: null
+  },
+  {
+    Method: 'wallet_watchAsset'
+    Parameters: WatchAssetParams
+    ReturnType: boolean
   },
 ]
 

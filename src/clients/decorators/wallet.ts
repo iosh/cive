@@ -1,19 +1,12 @@
-import type {
-  GetPermissionsReturnType,
-  WatchAssetParameters,
-  WatchAssetReturnType,
-} from 'viem'
-import {
-  type AddChainParameters,
-  addChain,
-  getPermissions,
-  watchAsset,
-} from 'viem/actions'
 import type { Account, Address } from '../../accounts/types.js'
 import {
   type GetChainIdReturnType,
   getChainId,
 } from '../../actions/public/getChainId.js'
+import {
+  type AddChainParameters,
+  addChain,
+} from '../../actions/wallet/addChain.js'
 import {
   type DeployContractParameters,
   type DeployContractReturnType,
@@ -23,6 +16,10 @@ import {
   type GetAddressesReturnType,
   getAddresses,
 } from '../../actions/wallet/getAddresses.js'
+import {
+  type GetPermissionsReturnType,
+  getPermissions,
+} from '../../actions/wallet/getPermissions.js'
 import {
   type PrepareTransactionRequestParameters,
   type PrepareTransactionRequestRequest,
@@ -73,6 +70,11 @@ import {
   type SwitchChainParameters,
   switchChain,
 } from '../../actions/wallet/switchChain.js'
+import {
+  type WatchAssetParameters,
+  type WatchAssetReturnType,
+  watchAsset,
+} from '../../actions/wallet/watchAsset.js'
 import {
   type WriteContractParameters,
   type WriteContractReturnType,
@@ -181,10 +183,10 @@ export function walletActions<
     prepareTransactionRequest: (args) =>
       prepareTransactionRequest(client, args) as any,
     sendRawTransaction: (args) => sendRawTransaction(client, args),
-    addChain: (args) => addChain(client as any, args),
+    addChain: (args) => addChain(client, args),
     getAddresses: () => getAddresses(client),
     getChainId: () => getChainId(client),
-    getPermissions: () => getPermissions(client as any),
+    getPermissions: () => getPermissions(client),
     requestAddresses: () => requestAddresses(client),
     requestPermissions: (args) => requestPermissions(client, args),
     signTransaction: (args) => signTransaction(client, args),
@@ -192,7 +194,7 @@ export function walletActions<
     signMessage: (args) => signMessage(client, args),
     signTypedData: (args) => signTypedData(client, args),
     switchChain: (args) => switchChain(client, args),
-    watchAsset: (args) => watchAsset(client as any, args),
+    watchAsset: (args) => watchAsset(client, args),
     writeContract: (args) => writeContract(client, args),
   }
 }

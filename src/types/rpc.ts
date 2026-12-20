@@ -20,7 +20,7 @@ import type {
 import type { Reward } from './reward.js'
 import type { Sponsor } from './sponsor.js'
 import type { Supply } from './supply.js'
-import type { Trace, TraceBlock } from './tract.js'
+import type { LocalizedTrace, Trace, TraceBlock } from './trace.js'
 import type {
   TransactionEIP1559,
   TransactionEIP2930,
@@ -114,6 +114,8 @@ export type RpcPoSTransaction = PoSTransaction<Quantity>
 export type RpcTraceBlock = TraceBlock<Quantity>
 
 export type RpcTrace = Trace<Quantity>
+
+export type RpcLocalizedTrace = LocalizedTrace<Quantity>
 
 type SuccessResult<result> = {
   method?: undefined

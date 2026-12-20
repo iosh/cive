@@ -3,6 +3,6 @@
     "composite": true,
     "module": "nodenext",
     "skipLibCheck": true,
-    "types": ["node", "bun"]
+    "types": ["node"]
   }
 }

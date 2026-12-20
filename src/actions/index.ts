@@ -413,11 +413,26 @@ export {
 // wallet
 
 export {
+  type AddChainParameters,
+  type AddChainErrorType,
+  addChain,
+} from './wallet/addChain.js'
+export {
   type DeployContractParameters,
   type DeployContractReturnType,
   type DeployContractErrorType,
   deployContract,
 } from './wallet/deployContract.js'
+export {
+  type GetAddressesReturnType,
+  type GetAddressesErrorType,
+  getAddresses,
+} from './wallet/getAddresses.js'
+export {
+  type GetPermissionsReturnType,
+  type GetPermissionsErrorType,
+  getPermissions,
+} from './wallet/getPermissions.js'
 export {
   type PrepareTransactionRequestParameterType,
   type PrepareTransactionRequestRequest,
@@ -427,11 +442,29 @@ export {
   prepareTransactionRequest,
 } from './wallet/prepareTransactionRequest.js'
 export {
+  type RequestAddressesReturnType,
+  type RequestAddressesErrorType,
+  requestAddresses,
+} from './wallet/requestAddresses.js'
+export {
+  type RequestPermissionsParameters,
+  type RequestPermissionsReturnType,
+  type RequestPermissionsErrorType,
+  requestPermissions,
+} from './wallet/requestPermissions.js'
+export {
   type SendRawTransactionParameters,
   type SendRawTransactionReturnType,
   type SendRawTransactionErrorType,
   sendRawTransaction,
 } from './wallet/sendRawTransaction.js'
+export {
+  type SendTransactionRequest,
+  type SendTransactionParameters,
+  type SendTransactionReturnType,
+  type SendTransactionErrorType,
+  sendTransaction,
+} from './wallet/sendTransaction.js'
 export {
   type SignMessageParameters,
   type SignMessageReturnType,
@@ -439,11 +472,29 @@ export {
   signMessage,
 } from './wallet/signMessage.js'
 export {
+  type SignTransactionRequest,
+  type SignTransactionParameters,
+  type SignTransactionReturnType,
+  type SignTransactionErrorType,
+  signTransaction,
+} from './wallet/signTransaction.js'
+export {
   type SignTypedDataParameters,
   type SignTypedDataReturnType,
   type SignTypedDataErrorType,
   signTypedData,
 } from './wallet/signTypedData.js'
+export {
+  type SwitchChainParameters,
+  type SwitchChainErrorType,
+  switchChain,
+} from './wallet/switchChain.js'
+export {
+  type WatchAssetParameters,
+  type WatchAssetReturnType,
+  type WatchAssetErrorType,
+  watchAsset,
+} from './wallet/watchAsset.js'
 export {
   type WriteContractParameters,
   type WriteContractReturnType,

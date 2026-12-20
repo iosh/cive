@@ -3,14 +3,14 @@ import type { Client } from '../../clients/createClient.js'
 import type { Transport } from '../../clients/transports/createTransport.js'
 import { BlockNotFoundError } from '../../errors/block.js'
 import type { Chain } from '../../types/chain.js'
-import type { TraceBlock } from '../../types/tract.js'
-import { formatTraceBlock } from '../../utils/formatters/tract.js'
+import type { TraceBlock } from '../../types/trace.js'
+import { formatTraceBlock } from '../../utils/formatters/trace.js'
 
 export type TraceBlockParameters = {
   blockHash: Hash
 }
 
-export type TraceBlockReturnType = TraceBlock | null
+export type TraceBlockReturnType = TraceBlock
 
 export async function traceBlock<TChain extends Chain | undefined>(
   client: Client<Transport, TChain>,

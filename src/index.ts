@@ -695,6 +695,29 @@ export {
   multicall,
 } from './actions/public/multicall.js'
 export {
+  type VerifyHashParameters,
+  type VerifyHashReturnType,
+  type VerifyHashErrorType,
+  verifyHash,
+} from './actions/public/verifyHash.js'
+export {
+  type VerifyMessageParameters,
+  type VerifyMessageReturnType,
+  type VerifyMessageErrorType,
+  verifyMessage,
+} from './actions/public/verifyMessage.js'
+export {
+  type VerifyTypedDataParameters,
+  type VerifyTypedDataReturnType,
+  type VerifyTypedDataErrorType,
+  verifyTypedData,
+} from './actions/public/verifyTypedData.js'
+export {
+  type AddChainParameters,
+  type AddChainErrorType,
+  addChain,
+} from './actions/wallet/addChain.js'
+export {
   type DeployContractParameters,
   type DeployContractReturnType,
   type DeployContractErrorType,
@@ -706,6 +729,12 @@ export {
   type GetAddressesErrorType,
   getAddresses,
 } from './actions/wallet/getAddresses.js'
+
+export {
+  type GetPermissionsReturnType,
+  type GetPermissionsErrorType,
+  getPermissions,
+} from './actions/wallet/getPermissions.js'
 
 export {
   type PrepareTransactionRequestParameterType,
@@ -769,6 +798,13 @@ export {
   type SwitchChainErrorType,
   switchChain,
 } from './actions/wallet/switchChain.js'
+
+export {
+  type WatchAssetParameters,
+  type WatchAssetReturnType,
+  type WatchAssetErrorType,
+  watchAsset,
+} from './actions/wallet/watchAsset.js'
 
 export {
   type WriteContractParameters,
