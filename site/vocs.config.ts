@@ -126,8 +126,8 @@ export default defineConfig({
             items: [
               { text: 'getBlock', link: '/docs/actions/public/getBlock' },
               {
-                text: 'getBastBlockHash',
-                link: '/docs/actions/public/getBastBlockHash',
+                text: 'getBestBlockHash',
+                link: '/docs/actions/public/getBestBlockHash',
               },
               {
                 text: 'getEpochNumber',

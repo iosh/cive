@@ -380,7 +380,7 @@ describe('args: transport', () => {
         "getAddresses": [Function],
         "getAdmin": [Function],
         "getBalance": [Function],
-        "getBastBlockHash": [Function],
+        "getBestBlockHash": [Function],
         "getBlock": [Function],
         "getBlockByHashWithPivotAssumption": [Function],
         "getBlockRewardInfo": [Function],

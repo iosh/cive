@@ -72,9 +72,9 @@ import {
   getBalance,
 } from '../../actions/public/getBalance.js'
 import {
-  type GetBastBlockHashReturn,
-  getBastBlockHash,
-} from '../../actions/public/getBastBlockHash.js'
+  type GetBestBlockHashReturnType,
+  getBestBlockHash,
+} from '../../actions/public/getBestBlockHash.js'
 import {
   type GetBlockParameters,
   type GetBlockReturnType,
@@ -109,15 +109,15 @@ import {
   getCode,
 } from '../../actions/public/getCode.js'
 import {
+  type GetCollateralForStorageParameters,
+  type GetCollateralForStorageReturnType,
+  getCollateralForStorage,
+} from '../../actions/public/getCollateralForStorage.js'
+import {
   type GetCollateralInfoParameters,
   type GetCollateralInfoReturnType,
   getCollateralInfo,
 } from '../../actions/public/getCollateralInfo.js'
-import {
-  type GetCollateralForStorageParameters,
-  type GetCollateralForStorageReturnType,
-  getCollateralForStorage,
-} from '../../actions/public/getCollaterlForStorage.js'
 import {
   type GetConfirmationRiskByHashParameters,
   type GetConfirmationRiskByHashReturnType,
@@ -386,9 +386,9 @@ export type PublicActions<
   /**
    * Returns the hash of the best block.
    * - JSON-RPC Methods: [`cfx_getbestblockhash`](https://doc.confluxnetwork.org/docs/core/build/json-rpc/cfx-namespace#cfx_getbestblockhash)
-   * @returns hash of the best block. {@link GetBastBlockHashReturn}
+   * @returns hash of the best block. {@link GetBestBlockHashReturnType}
    */
-  getBastBlockHash: () => Promise<GetBastBlockHashReturn>
+  getBestBlockHash: () => Promise<GetBestBlockHashReturnType>
   /**
    * Returns the epoch number corresponding to the given tag.
    * - JSON-RPC Methods: [`cfx_epochNumber`](https://doc.confluxnetwork.org/docs/core/build/json-rpc/cfx-namespace#cfx_epochnumber)
@@ -1092,7 +1092,7 @@ export function publicActions<
   return {
     getTransaction: (args) => getTransaction(client, args),
     getBlock: (args) => getBlock(client, args),
-    getBastBlockHash: () => getBastBlockHash(client),
+    getBestBlockHash: () => getBestBlockHash(client),
     getEpochNumber: (args) => getEpochNumber(client, args),
     getGasPrice: () => getGasPrice(client),
     estimateMaxPriorityFeePerGas: () => estimateMaxPriorityFeePerGas(client),

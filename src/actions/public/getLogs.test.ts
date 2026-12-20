@@ -14,6 +14,7 @@ import { accounts, getTestAccount } from '../../../test/src/constants.js'
 import { Test20 } from '../../../test/src/contracts/Test20.js'
 import { deployTest20 } from '../../../test/src/utils.js'
 import type { Address } from '../../accounts/types.js'
+import type { Log } from '../../types/log.js'
 
 import { mine } from '../test/mine.js'
 import { writeContract } from '../wallet/writeContract.js'

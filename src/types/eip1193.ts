@@ -149,7 +149,7 @@ export type PublicRpcSchema = [
    */
   {
     Method: 'cfx_epochNumber'
-    Parameters: [EpochTag]
+    Parameters?: [EpochTag]
     ReturnType: Quantity
   },
   /**
@@ -867,7 +867,9 @@ export type EIP1193Parameters<
         } & (rpcSchema[K] extends rpcSchema[number]
           ? rpcSchema[K]['Parameters'] extends undefined
             ? { params?: undefined }
-            : { params: rpcSchema[K]['Parameters'] }
+            : undefined extends rpcSchema[K]['Parameters']
+              ? { params?: rpcSchema[K]['Parameters'] }
+              : { params: rpcSchema[K]['Parameters'] }
           : never)
       >
     }[number]

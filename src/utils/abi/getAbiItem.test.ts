@@ -1,14 +1,8 @@
-import {
-  type AbiParameter,
-  parseAbi,
-  parseAbiParameters,
-} from '../../types/abitype.js'
-
 import { describe, expect, test } from 'vitest'
 
 import { accounts } from '../../../test/src/constants.js'
 import { Test20 } from '../../../test/src/contracts/Test20.js'
-import { getAbiItem, getAmbiguousTypes, isArgOfType } from './getAbiItem.js'
+import { getAbiItem } from './getAbiItem.js'
 
 test('default', () => {
   expect(

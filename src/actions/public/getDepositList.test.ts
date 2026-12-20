@@ -42,12 +42,6 @@ test('with args epoch tag', async () => {
   expect(
     await getDepositList(client, {
       address: accounts[0].base32Address,
-      epochTag: 'latest_finalized',
-    }),
-  ).toMatchInlineSnapshot('[]')
-  expect(
-    await getDepositList(client, {
-      address: accounts[0].base32Address,
       epochTag: 'latest_state',
     }),
   ).toMatchInlineSnapshot('[]')

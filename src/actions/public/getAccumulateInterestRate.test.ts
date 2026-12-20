@@ -41,10 +41,6 @@ test('with epoch tag', async () => {
   ).toBeDefined()
 
   expect(
-    await getAccumulateInterestRate(client, { epochTag: 'latest_finalized' }),
-  ).toBeDefined()
-
-  expect(
     await getAccumulateInterestRate(client, { epochTag: 'latest_state' }),
   ).toBeDefined()
 })

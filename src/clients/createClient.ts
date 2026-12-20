@@ -86,7 +86,7 @@ type ExtendableProtectedActions<
   PublicActions<transport, chain, account>,
   | 'getTransaction'
   | 'getBlock'
-  | 'getBastBlockHash'
+  | 'getBestBlockHash'
   | 'getEpochNumber'
   | 'getGasPrice'
 > &

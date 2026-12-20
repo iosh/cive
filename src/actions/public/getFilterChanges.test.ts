@@ -7,7 +7,6 @@ import {
   describe,
   expect,
   expectTypeOf,
-  onTestFinished,
   test,
 } from 'vitest'
 import { devConflux } from '~test/src/conflux/client.js'

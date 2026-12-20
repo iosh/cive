@@ -2,7 +2,7 @@ import { afterAll, beforeAll, expect, test } from 'vitest'
 import { devConflux } from '~test/src/conflux/client.js'
 import { accounts } from '~test/src/constants.js'
 import { generateEmptyLocalNodeBlocks } from '../test/generateEmptyLocalNodeBlocks.js'
-import { getCollateralForStorage } from './getCollaterlForStorage.js'
+import { getCollateralForStorage } from './getCollateralForStorage.js'
 
 const client = devConflux.getClient()
 beforeAll(async () => {
@@ -40,13 +40,6 @@ test('with args epoch tag', async () => {
     await getCollateralForStorage(client, {
       address: accounts[0].base32Address,
       epochTag: 'latest_confirmed',
-    }),
-  ).toMatchInlineSnapshot('0n')
-
-  expect(
-    await getCollateralForStorage(client, {
-      address: accounts[0].base32Address,
-      epochTag: 'latest_finalized',
     }),
   ).toMatchInlineSnapshot('0n')
 

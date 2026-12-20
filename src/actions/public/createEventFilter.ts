@@ -1,10 +1,5 @@
-import type {
-  EncodeEventTopicsErrorType,
-  Hash,
-  Hex,
-  NumberToHexErrorType,
-} from 'viem'
-import { encodeEventTopics, numberToHex } from 'viem/utils'
+import type { Hash, Hex, NumberToHexErrorType } from 'viem'
+import { numberToHex } from 'viem/utils'
 import type { RequestErrorType } from 'viem/utils'
 import type { Address } from '../../accounts/types.js'
 import type { Client } from '../../clients/createClient.js'
@@ -20,7 +15,11 @@ import type {
 import type { Filter } from '../../types/filter.js'
 import type { LogTopic } from '../../types/misc.js'
 import type { Prettify } from '../../types/utils.js'
-import type { EncodeEventTopicsParameters } from '../../utils/abi/encodeEventTopics.js'
+import {
+  type EncodeEventTopicsErrorType,
+  type EncodeEventTopicsParameters,
+  encodeEventTopics,
+} from '../../utils/abi/encodeEventTopics.js'
 import { createFilterRequestScope } from '../../utils/filters/createFilterRequestScope.js'
 
 export type CreateEventFilterParameters<

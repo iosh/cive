@@ -3,6 +3,9 @@
   "extends": "./tsconfig.base.json",
   "include": ["src"],
   "exclude": [
+    "src/_cjs",
+    "src/_esm",
+    "src/_types",
     "src/**/*.bench.ts",
     "src/**/*.bench-d.ts",
     "src/**/*.test.ts",

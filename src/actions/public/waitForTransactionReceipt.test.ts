@@ -12,16 +12,16 @@ import { waitForTransactionReceipt } from './waitForTransactionReceipt.js'
 const client = devConflux.getClient({ account: getTestAccount(accounts[0]) })
 const sourceAccount = accounts[0]
 const targetAccount = accounts[1]
-let id: Timer
+let id: ReturnType<typeof setInterval>
 beforeAll(async () => {
   await devConflux.start()
   await mine(client, { blocks: 10 })
-  setInterval(() => mine(client, { blocks: 1 }), 150)
+  id = setInterval(() => mine(client, { blocks: 1 }), 150)
 })
 
 afterAll(async () => {
-  await devConflux.stop()
   clearInterval(id)
+  await devConflux.stop()
 })
 test('waits for transaction (send -> wait -> mine)', async () => {
   setTimeout(() => mine(client, { numTxs: 1 }), 200)

@@ -126,10 +126,10 @@ export {
   getBalance,
 } from './public/getBalance.js'
 export {
-  type GetBastBlockHashErrorType,
-  type GetBastBlockHashReturn,
-  getBastBlockHash,
-} from './public/getBastBlockHash.js'
+  type GetBestBlockHashErrorType,
+  type GetBestBlockHashReturnType,
+  getBestBlockHash,
+} from './public/getBestBlockHash.js'
 export {
   type GetBlockParameters,
   type GetBlockReturnType,

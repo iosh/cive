@@ -1,14 +1,12 @@
 import { getAddress } from 'viem'
-import { afterAll, beforeAll, describe, expect, test } from 'vitest'
+import { expect, test } from 'vitest'
 import { devConflux } from '~test/src/conflux/client.js'
 import { accounts, getTestAccount } from '~test/src/constants.js'
 import { signMessage } from '../../actions/wallet/signMessage.js'
 import { recoverMessageAddress } from './recoverMessageAddress.js'
 
 const client = devConflux.getClient({ account: getTestAccount(accounts[0]) })
-beforeAll(async () => {
-  await devConflux.start()
-})
+
 test('default', async () => {
   const signature = await signMessage(client, {
     message: 'hello world',

@@ -1,9 +1,9 @@
-import { http } from 'viem'
 import { expect, test, vi } from 'vitest'
 import { devConflux } from '~test/src/conflux/client.js'
 import { accounts, getTestAccount } from '~test/src/constants.js'
 import { localhostNode } from '../../chains/definitions/localhost.js'
 import { createClient } from '../../clients/createClient.js'
+import { http } from '../../clients/transports/http.js'
 import { signMessage } from './signMessage.js'
 
 const client = devConflux.getClient()

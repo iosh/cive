@@ -7,7 +7,6 @@ import { deployTest20 } from '../../../test/src/utils.js'
 import { checkBalanceAgainstTransaction } from './checkBalanceAgainstTransaction.js'
 
 const sourceAccount = getTestAccount(accounts[0])
-const client = devConflux.getClient()
 
 beforeAll(async () => {
   await devConflux.start()

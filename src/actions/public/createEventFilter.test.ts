@@ -138,15 +138,15 @@ describe('default', () => {
     const filter = await createEventFilter(client, {
       event: event.default,
       args: {
-        from: accounts[0].hexAddress,
-        to: accounts[0].hexAddress,
+        from: accounts[0].base32Address,
+        to: accounts[0].base32Address,
       },
     })
     assertType<typeof filter>({
       abi: [event.default],
       args: {
-        from: accounts[0].hexAddress,
-        to: accounts[0].hexAddress,
+        from: accounts[0].base32Address,
+        to: accounts[0].base32Address,
       },
       eventName: 'Transfer',
       id: '0x',
@@ -155,8 +155,8 @@ describe('default', () => {
       type: 'event',
     })
     expect(filter.args).toEqual({
-      from: accounts[0].hexAddress,
-      to: accounts[0].hexAddress,
+      from: accounts[0].base32Address,
+      to: accounts[0].base32Address,
     })
     expect(filter.abi).toEqual([event.default])
     expect(filter.eventName).toEqual('Transfer')
@@ -164,13 +164,13 @@ describe('default', () => {
     const filter2 = await createEventFilter(client, {
       event: event.default,
       args: {
-        from: accounts[0].hexAddress,
+        from: accounts[0].base32Address,
       },
     })
     assertType<typeof filter2>({
       abi: [event.default],
       args: {
-        from: accounts[0].hexAddress,
+        from: accounts[0].base32Address,
       },
       eventName: 'Transfer',
       id: '0x',
@@ -179,7 +179,7 @@ describe('default', () => {
       type: 'event',
     })
     expect(filter2.args).toEqual({
-      from: accounts[0].hexAddress,
+      from: accounts[0].base32Address,
     })
     expect(filter2.abi).toEqual([event.default])
     expect(filter2.eventName).toEqual('Transfer')
@@ -187,13 +187,13 @@ describe('default', () => {
     const filter3 = await createEventFilter(client, {
       event: event.default,
       args: {
-        to: [accounts[0].hexAddress, accounts[1].hexAddress],
+        to: [accounts[0].base32Address, accounts[1].base32Address],
       },
     })
     assertType<typeof filter3>({
       abi: [event.default],
       args: {
-        to: [accounts[0].hexAddress, accounts[1].hexAddress],
+        to: [accounts[0].base32Address, accounts[1].base32Address],
       },
       eventName: 'Transfer',
       id: '0x',
@@ -202,7 +202,7 @@ describe('default', () => {
       type: 'event',
     })
     expect(filter3.args).toEqual({
-      to: [accounts[0].hexAddress, accounts[1].hexAddress],
+      to: [accounts[0].base32Address, accounts[1].base32Address],
     })
     expect(filter3.abi).toEqual([event.default])
     expect(filter3.eventName).toEqual('Transfer')
@@ -211,11 +211,11 @@ describe('default', () => {
   test('args: args (unnamed)', async () => {
     const filter1 = await createEventFilter(client, {
       event: event.unnamed,
-      args: [accounts[0].hexAddress, accounts[1].hexAddress],
+      args: [accounts[0].base32Address, accounts[1].base32Address],
     })
     assertType<typeof filter1>({
       abi: [event.unnamed],
-      args: [accounts[0].hexAddress, accounts[1].hexAddress],
+      args: [accounts[0].base32Address, accounts[1].base32Address],
       eventName: 'Transfer',
       id: '0x',
       request,
@@ -223,19 +223,19 @@ describe('default', () => {
       type: 'event',
     })
     expect(filter1.args).toEqual([
-      accounts[0].hexAddress,
-      accounts[1].hexAddress,
+      accounts[0].base32Address,
+      accounts[1].base32Address,
     ])
     expect(filter1.abi).toEqual([event.unnamed])
     expect(filter1.eventName).toEqual('Transfer')
 
     const filter2 = await createEventFilter(client, {
       event: event.unnamed,
-      args: [[accounts[0].hexAddress, accounts[1].hexAddress]],
+      args: [[accounts[0].base32Address, accounts[1].base32Address]],
     })
     assertType<typeof filter2>({
       abi: [event.unnamed],
-      args: [[accounts[0].hexAddress, accounts[1].hexAddress]],
+      args: [[accounts[0].base32Address, accounts[1].base32Address]],
       eventName: 'Transfer',
       id: '0x',
       request,
@@ -243,25 +243,25 @@ describe('default', () => {
       type: 'event',
     })
     expect(filter2.args).toEqual([
-      [accounts[0].hexAddress, accounts[1].hexAddress],
+      [accounts[0].base32Address, accounts[1].base32Address],
     ])
     expect(filter2.abi).toEqual([event.unnamed])
     expect(filter2.eventName).toEqual('Transfer')
 
     const filter3 = await createEventFilter(client, {
       event: event.unnamed,
-      args: [null, accounts[0].hexAddress],
+      args: [null, accounts[0].base32Address],
     })
     assertType<typeof filter3>({
       abi: [event.unnamed],
-      args: [null, accounts[0].hexAddress],
+      args: [null, accounts[0].base32Address],
       eventName: 'Transfer',
       id: '0x',
       request,
       strict: undefined,
       type: 'event',
     })
-    expect(filter3.args).toEqual([null, accounts[0].hexAddress])
+    expect(filter3.args).toEqual([null, accounts[0].base32Address])
     expect(filter3.abi).toEqual([event.unnamed])
     expect(filter3.eventName).toEqual('Transfer')
   })

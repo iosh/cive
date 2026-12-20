@@ -5,10 +5,7 @@ import type {
 } from '~cive/types/eip1193.js'
 import { accounts } from '../constants.js'
 
-const request: EIP1193RequestFn<EIP1474Methods> = async ({
-  method,
-  params,
-}) => {
+const request: EIP1193RequestFn<EIP1474Methods> = async ({ method }) => {
   if (method === 'cfx_accounts' || method === 'cfx_requestAccounts') {
     return accounts.map(({ base32Address }) => base32Address)
   }

@@ -1,8 +1,8 @@
-import { http } from 'viem'
 import { expect, test, vi } from 'vitest'
 import { accounts } from '~test/src/constants.js'
 import { localhostNode } from '../../chains/definitions/localhost.js'
 import { createClient } from '../../clients/createClient.js'
+import { http } from '../../clients/transports/http.js'
 import { getChainId } from './getChainId.js'
 
 test('mock rpc', async () => {

@@ -15,6 +15,7 @@
     "clean": "rm -rf *.tsbuildinfo src/*.tsbuildinfo src/_esm src/_cjs src/_types",
     "lint": "biome check --fix",
     "format": "biome format --write",
+    "check:types": "tsc --noEmit",
     "docs:dev": "pnpm --filter site dev",
     "docs:build": "pnpm --filter site build",
     "prepublishOnly": "bun ./scripts/prepublishOnly.ts"

@@ -2,9 +2,12 @@
   // This configuration is used for local development and type checking.
   "extends": "./tsconfig.base.json",
   "include": ["src", "test/src"],
-  "exclude": [],
+  "exclude": ["src/_cjs", "src/_esm", "src/_types"],
   "references": [{ "path": "./scripts/tsconfig.json" }],
   "compilerOptions": {
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "types": ["node"],
     "paths": {
       "~cive/*": ["./src/*"],
       "~test/*": ["./test/*"]

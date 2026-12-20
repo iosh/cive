@@ -520,7 +520,7 @@ describe('extends', () => {
         "getAccumulateInterestRate": [Function],
         "getAdmin": [Function],
         "getBalance": [Function],
-        "getBastBlockHash": [Function],
+        "getBestBlockHash": [Function],
         "getBlock": [Function],
         "getBlockByHashWithPivotAssumption": [Function],
         "getBlockRewardInfo": [Function],
