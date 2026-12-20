@@ -3,8 +3,7 @@
     "module": "nodenext",
     "moduleResolution": "nodenext",
     "target": "ESNext",
-    "types": ["@types/node"],
-    "baseUrl": ".",
+    "types": ["node"],
     "paths": {
       "~cive/*": ["../src/*"]
     }

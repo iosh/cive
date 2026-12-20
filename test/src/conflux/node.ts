@@ -18,7 +18,7 @@ export type NodeOptions = {
 
 export const DockerImageName = 'confluxchain/conflux-rust:2.4.0'
 
-export let currentNode: CreateServerReturnType
+export let currentNode: CreateServerReturnType | null = null
 
 export async function createNode({
   httpPort,

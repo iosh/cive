@@ -5,7 +5,6 @@
   "exclude": [],
   "references": [{ "path": "./scripts/tsconfig.json" }],
   "compilerOptions": {
-    "baseUrl": ".",
     "paths": {
       "~cive/*": ["./src/*"],
       "~test/*": ["./test/*"]

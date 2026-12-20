@@ -3,6 +3,9 @@ packages:
   - "src"
   - "test"
   - "site"
+catalog:
+  '@types/node': ^24.19.2
+  typescript: ^7.1.2
 linkWorkspacePackages: true
 overrides:
   '@xcfx/node@0.8.0>cive': 'workspace:^0.8.1'
@@ -12,6 +15,5 @@ allowBuilds:
   bufferutil: false
   es5-ext: false
   esbuild: true
-  keccak: false
   utf-8-validate: false
   vue-demi: false

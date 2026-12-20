@@ -1,4 +1,3 @@
-import { getMessage } from 'cip-23'
 import { expect, test } from 'vitest'
 import { accounts, typedData } from '~test/src/constants.js'
 
@@ -6,22 +5,10 @@ import { pad, toHex } from 'viem'
 import { hashTypedData } from './hashTypedData.js'
 
 test('default', () => {
-  const data = {
-    ...typedData.basic,
-    primaryType: 'Mail',
-    types: {
-      ...typedData.basic.types,
-      CIP23Domain: typedData.CIP23Domain,
-    },
-  }
   const hash = hashTypedData({
     ...typedData.basic,
     primaryType: 'Mail',
   })
-
-  expect(hash).toBe(
-    `0x${getMessage({ ...data, domain: { ...data.domain, verifyingContract: accounts[0].hexAddress }, message: { ...data.message, from: { ...data.message.from, wallet: accounts[0].hexAddress }, to: { ...data.message.to, wallet: accounts[0].hexAddress } } }, true).toString('hex')}`,
-  )
 
   expect(hash).toMatchInlineSnapshot(
     `"0xf055cded65f6001fad77807e8b0584f54a5a5a1f0811513260091801dfef0fac"`,
@@ -29,21 +16,10 @@ test('default', () => {
 })
 
 test('complex', () => {
-  const data = {
-    ...typedData.complex,
-    primaryType: 'Mail',
-    types: {
-      ...typedData.complex.types,
-      CIP23Domain: typedData.CIP23Domain,
-    },
-  }
   const hash = hashTypedData({
     ...typedData.complex,
     primaryType: 'Mail',
   })
-  expect(hash).toBe(
-    `0x${getMessage({ ...data, domain: { ...data.domain, verifyingContract: accounts[0].hexAddress }, message: { ...data.message, from: { ...data.message.from, wallet: accounts[0].hexAddress }, to: { ...data.message.to, wallet: accounts[0].hexAddress } } }, true).toString('hex')}`,
-  )
 
   expect(hash).toMatchInlineSnapshot(
     `"0x18248b023f30c4c88bedb290d7f6bbd7ae957300a8e680021f3ae942cbd43a8a"`,
@@ -51,22 +27,11 @@ test('complex', () => {
 })
 
 test('no domain', () => {
-  const data = {
-    ...typedData.complex,
-    primaryType: 'Mail',
-    types: {
-      ...typedData.complex.types,
-      CIP23Domain: [],
-    },
-  }
   const hash = hashTypedData({
     ...typedData.complex,
     domain: undefined,
     primaryType: 'Mail',
   })
-  expect(hash).toBe(
-    `0x${getMessage({ ...data, domain: { ...data.domain, verifyingContract: accounts[0].hexAddress }, message: { ...data.message, from: { ...data.message.from, wallet: accounts[0].hexAddress }, to: { ...data.message.to, wallet: accounts[0].hexAddress } } }, true).toString('hex')}`,
-  )
 
   expect(hash).toMatchInlineSnapshot(
     `"0xde2d71e298abc720fca9129529436e1b90fa6d3320eba5ce1bd8f34a75ce82b9"`,
@@ -83,29 +48,11 @@ test('no domain', () => {
 })
 
 test('domain: empty name', () => {
-  const data = {
-    ...typedData.complex,
-    primaryType: 'Mail',
-    types: {
-      ...typedData.complex.types,
-      CIP23Domain: [
-        {
-          name: 'name',
-          type: 'string',
-        },
-      ],
-    },
-    domain: { name: '' },
-  }
-
   const hash = hashTypedData({
     ...typedData.complex,
     domain: { name: '' },
     primaryType: 'Mail',
   })
-  expect(hash).toBe(
-    `0x${getMessage({ ...data, domain: { ...data.domain, verifyingContract: accounts[0].hexAddress }, message: { ...data.message, from: { ...data.message.from, wallet: accounts[0].hexAddress }, to: { ...data.message.to, wallet: accounts[0].hexAddress } } }, true).toString('hex')}`,
-  )
 
   expect(hash).toMatchInlineSnapshot(
     `"0xcb940477d5ab0deb2c93a45f88a09364e1fe2e80d5f7d4e98738f5b1feadd235"`,

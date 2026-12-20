@@ -2,6 +2,7 @@
   "compilerOptions": {
     "composite": true,
     "module": "nodenext",
-    "types": ["@types/node"]
+    "skipLibCheck": true,
+    "types": ["node", "bun"]
   }
 }

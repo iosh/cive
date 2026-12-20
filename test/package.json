@@ -4,7 +4,7 @@
   "type": "module",
   "devDependencies": {
     "@types/dockerode": "^3.3.29",
-    "@types/node": "^24.0.0"
+    "@types/node": "catalog:"
   },
   "dependencies": {
     "@xcfx/node": "^0.8.0"
