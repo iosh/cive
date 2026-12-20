@@ -1,10 +1,8 @@
-import type { HDKey } from '@scure/bip32'
-
+import type { HDKey, PrivateKeyToAccountErrorType } from 'viem/accounts'
 import { type ToHexErrorType, toHex } from 'viem/utils'
 
 import type { ErrorType } from '../errors/utils.js'
 
-import type { PrivateKeyToAccountErrorType } from 'viem/accounts'
 import { privateKeyToAccount } from './privateKeyToAccount.js'
 import type { HDAccount, HDOptions } from './types.js'
 

@@ -35,7 +35,7 @@ export type {
   JsonRpcAccount,
   LocalAccount,
 } from '../accounts/types.js'
-export type { HDKey } from '@scure/bip32'
+export type { HDKey } from 'viem/accounts'
 
 export type AccountPending<TQuantity = bigint> = {
   localNonce: TQuantity

@@ -1,4 +1,4 @@
-import { AbiDecodingZeroDataError } from 'viem'
+import { AbiDecodingZeroDataError, BaseError } from 'viem'
 import type { Address } from '../../accounts/types.js'
 import type { Client } from '../../clients/createClient.js'
 import type { Transport } from '../../clients/transports/createTransport.js'
@@ -10,7 +10,6 @@ import {
 } from '../../errors/getContractError.js'
 import type { ErrorType } from '../../errors/utils.js'
 import type { AbiStateMutability, Narrow } from '../../types/abitype.js'
-import { BaseError } from '../../types/abitype/errors.js'
 import type { Chain } from '../../types/chain.js'
 import type { ContractFunctionParameters } from '../../types/contract.js'
 import type { Hex } from '../../types/misc.js'

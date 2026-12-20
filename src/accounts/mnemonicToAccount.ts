@@ -1,5 +1,5 @@
-import { HDKey } from '@scure/bip32'
 import { mnemonicToSeedSync } from '@scure/bip39'
+import { HDKey } from 'viem/accounts'
 
 import type { ErrorType } from '../errors/utils.js'
 import {

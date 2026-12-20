@@ -1,4 +1,4 @@
-import type { EstimateGasErrorType } from 'viem'
+import type { BaseError, EstimateGasErrorType } from 'viem'
 import type { Account } from '../../accounts/types.js'
 import type { Client } from '../../clients/createClient.js'
 import type { Transport } from '../../clients/transports/createTransport.js'
@@ -7,7 +7,6 @@ import {
   getContractError,
 } from '../../errors/getContractError.js'
 import type { Abi } from '../../types/abitype.js'
-import type { BaseError } from '../../types/abitype/errors.js'
 import type { Chain } from '../../types/chain.js'
 import type {
   ContractFunctionArgs,

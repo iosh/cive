@@ -1,5 +1,5 @@
-import type { HDKey } from '@scure/bip32'
 import type { Hash, Hex, OneOf } from 'viem'
+import type { HDKey } from 'viem/accounts'
 import type {
   mainNetworkIdType,
   testNetworkIdType,
