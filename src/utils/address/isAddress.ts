@@ -8,6 +8,7 @@ export const isAddressCache = /*#__PURE__*/ new LruMap<boolean>(8192)
 export type IsAddressErrorType = ErrorType
 
 export function isAddress(address: string): address is Address {
+  if (typeof address !== 'string') return false
   if (isAddressCache.has(address)) return isAddressCache.get(address)!
 
   const result = (() => {

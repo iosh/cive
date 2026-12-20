@@ -1,21 +1,17 @@
-import type { Abi, AbiParameter, Address } from '../../types/abitype.js'
-
-import type { ErrorType } from '../../errors/utils.js'
-
-import type { Hex } from '../../types/misc.js'
-import type { UnionEvaluate } from '../../types/utils.js'
-
 import {
   type IsHexErrorType,
   type ToFunctionSelectorErrorType,
   isHex,
+  size,
   toEventSelector,
   toFunctionSelector,
 } from 'viem'
+import type { ErrorType } from '../../errors/utils.js'
 import {
   AbiItemAmbiguityError,
   type AbiItemAmbiguityErrorType,
 } from '../../types/abi.js'
+import type { Abi, AbiParameter, Address } from '../../types/abitype.js'
 import type {
   AbiItem,
   AbiItemArgs,
@@ -23,7 +19,10 @@ import type {
   ExtractAbiItemForArgs,
   Widen,
 } from '../../types/contract.js'
+import type { Hex } from '../../types/misc.js'
+import type { UnionEvaluate } from '../../types/utils.js'
 import { type IsAddressErrorType, isAddress } from '../address/isAddress.js'
+import { getArrayComponents } from './encodeAbiParameters.js'
 
 export type GetAbiItemParameters<
   abi extends Abi | readonly unknown[] = Abi,
@@ -90,11 +89,12 @@ export function getAbiItem<
   const { abi, args = [], name } = parameters as unknown as GetAbiItemParameters
 
   const isSelector = isHex(name, { strict: false })
+  const selector = isSelector ? name.toLowerCase() : undefined
   const abiItems = (abi as Abi).filter((abiItem) => {
-    if (isSelector) {
+    if (selector) {
       if (abiItem.type === 'function')
-        return toFunctionSelector(abiItem) === name
-      if (abiItem.type === 'event') return toEventSelector(abiItem) === name
+        return toFunctionSelector(abiItem) === selector
+      if (abiItem.type === 'event') return toEventSelector(abiItem) === selector
       return false
     }
     return 'name' in abiItem && abiItem.name === name
@@ -144,6 +144,12 @@ export function getAbiItem<
               type: ambiguousTypes[1],
             },
           )
+        // Several tuples can match one object. Prefer the one it fits exactly.
+        if (
+          matchedAbiItem.inputs.every((input, i) => fitsKeys(args[i], input)) &&
+          !abiItem.inputs.every((input, i) => fitsKeys(args[i], input))
+        )
+          continue
       }
 
       matchedAbiItem = abiItem
@@ -171,15 +177,21 @@ export function isArgOfType(arg: unknown, abiParameter: AbiParameter): boolean {
     case 'string':
       return argType === 'string'
     default: {
-      if (abiParameterType === 'tuple' && 'components' in abiParameter)
+      if (abiParameterType === 'tuple' && 'components' in abiParameter) {
+        if (Array.isArray(arg) && arg.length !== abiParameter.components.length)
+          return false
         return Object.values(abiParameter.components).every(
           (component, index) => {
-            return isArgOfType(
-              Object.values(arg as unknown[] | Record<string, unknown>)[index],
-              component as AbiParameter,
+            return (
+              argType === 'object' &&
+              isArgOfType(
+                getComponentValue(arg, component, index),
+                component as AbiParameter,
+              )
             )
           },
         )
+      }
 
       // `(u)int<M>`: (un)signed integer type of `M` bits, `0 < M <= 256`, `M % 8 == 0`
       // https://regexr.com/6v8hp
@@ -187,25 +199,40 @@ export function isArgOfType(arg: unknown, abiParameter: AbiParameter): boolean {
         /^u?int(8|16|24|32|40|48|56|64|72|80|88|96|104|112|120|128|136|144|152|160|168|176|184|192|200|208|216|224|232|240|248|256)?$/.test(
           abiParameterType,
         )
-      )
-        return argType === 'number' || argType === 'bigint'
+      ) {
+        if (typeof arg !== 'bigint' && typeof arg !== 'number') return false
+        if (typeof arg === 'number' && !Number.isInteger(arg)) return false
+
+        const signed = abiParameterType.startsWith('int')
+        const bits = Number.parseInt(
+          abiParameterType.replace(/^u?int/, '') || '256',
+          10,
+        )
+        const max = 2n ** (BigInt(bits) - (signed ? 1n : 0n)) - 1n
+        const min = signed ? -max - 1n : 0n
+        return arg >= min && arg <= max
+      }
 
       // `bytes<M>`: binary type of `M` bytes, `0 < M <= 32`
       // https://regexr.com/6va55
-      if (/^bytes([1-9]|1[0-9]|2[0-9]|3[0-2])?$/.test(abiParameterType))
-        return argType === 'string' || arg instanceof Uint8Array
+      if (/^bytes([1-9]|1[0-9]|2[0-9]|3[0-2])?$/.test(abiParameterType)) {
+        if (typeof arg !== 'string' && !(arg instanceof Uint8Array))
+          return false
+        const bytes = abiParameterType.slice(5)
+        if (!bytes) return arg instanceof Uint8Array || isHex(arg)
+        if (typeof arg === 'string' && !isHex(arg)) return false
+        return size(arg) === Number.parseInt(bytes, 10)
+      }
 
       // fixed-length (`<type>[M]`) and dynamic (`<type>[]`) arrays
-      // https://regexr.com/6va6i
-      if (/[a-z]+[1-9]{0,3}(\[[0-9]{0,}\])+$/.test(abiParameterType)) {
+      const arrayComponents = getArrayComponents(abiParameterType)
+      if (arrayComponents) {
+        const [length, type] = arrayComponents
         return (
           Array.isArray(arg) &&
+          (length === null || arg.length === length) &&
           arg.every((x: unknown) =>
-            isArgOfType(x, {
-              ...abiParameter,
-              // Pop off `[]` or `[M]` from end of type
-              type: abiParameterType.replace(/(\[[0-9]{0,}\])$/, ''),
-            } as AbiParameter),
+            isArgOfType(x, { ...abiParameter, type } as AbiParameter),
           )
         )
       }
@@ -224,27 +251,53 @@ export function getAmbiguousTypes(
   for (const parameterIndex in sourceParameters) {
     const sourceParameter = sourceParameters[parameterIndex]
     const targetParameter = targetParameters[parameterIndex]
+    if (!targetParameter) continue
 
     if (
       sourceParameter.type === 'tuple' &&
       targetParameter.type === 'tuple' &&
       'components' in sourceParameter &&
       'components' in targetParameter
-    )
-      return getAmbiguousTypes(
+    ) {
+      const value = args[parameterIndex]
+      const types = getAmbiguousTypes(
         sourceParameter.components,
         targetParameter.components,
-        (args as any)[parameterIndex],
+        sourceParameter.components.map((component, index) =>
+          getComponentValue(value, component, index),
+        ),
       )
+      if (types) return types
+      continue
+    }
+
+    const sourceArray = getArrayComponents(sourceParameter.type)
+    const targetArray = getArrayComponents(targetParameter.type)
+    if (sourceArray && targetArray) {
+      const types = getAmbiguousTypes(
+        [{ ...sourceParameter, type: sourceArray[1] } as AbiParameter],
+        [{ ...targetParameter, type: targetArray[1] } as AbiParameter],
+        [(args[parameterIndex] as readonly unknown[] | undefined)?.[0]],
+      )
+      if (types) return types
+      if (
+        sourceArray[1] === targetArray[1] &&
+        sourceParameter.type !== targetParameter.type
+      )
+        return [sourceParameter.type, targetParameter.type]
+      continue
+    }
 
     const types = [sourceParameter.type, targetParameter.type]
+    const value = args[parameterIndex]
 
     const ambiguous = (() => {
-      if (types.includes('address') && types.includes('bytes20')) return true
-      if (types.includes('address') && types.includes('string'))
-        return isAddress(args[parameterIndex] as Address)
-      if (types.includes('address') && types.includes('bytes'))
-        return isAddress(args[parameterIndex] as Address)
+      if (
+        types.includes('address') &&
+        (types.includes('string') || types.includes('bytes'))
+      )
+        return value === undefined || isAddress(value as Address)
+      if (sourceParameter.type !== targetParameter.type) return true
       return false
     })()
 
@@ -252,4 +305,35 @@ export function getAmbiguousTypes(
   }
 
   return
+}
+
+function fitsKeys(arg: unknown, abiParameter: AbiParameter): boolean {
+  if (typeof arg !== 'object' || arg === null) return true
+  const arrayComponents = getArrayComponents(abiParameter.type)
+  if (arrayComponents)
+    return (arg as readonly unknown[]).every((x) =>
+      fitsKeys(x, {
+        ...abiParameter,
+        type: arrayComponents[1],
+      } as AbiParameter),
+    )
+  if (!('components' in abiParameter)) return true
+  const { components } = abiParameter
+  if (
+    !Array.isArray(arg) &&
+    Object.keys(arg).some((key) => !components.some((x) => x.name === key))
+  )
+    return false
+  return components.every((component, index) =>
+    fitsKeys(getComponentValue(arg, component, index), component),
+  )
+}
+
+function getComponentValue(
+  arg: unknown,
+  component: AbiParameter,
+  index: number,
+): unknown {
+  if (Array.isArray(arg)) return arg[index]
+  return (arg as Record<string, unknown> | undefined)?.[component.name!]
 }

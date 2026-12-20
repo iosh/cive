@@ -65,10 +65,11 @@ export function decodeFunctionData<const abi extends Abi | readonly unknown[]>(
 ) {
   const { abi, data, networkId } = parameters as DecodeFunctionDataParameters
   const signature = slice(data, 0, 4)
+  const selector = signature.toLowerCase() as Hex
   const description = abi.find(
     (x) =>
       x.type === 'function' &&
-      signature === toFunctionSelector(formatAbiItem(x)),
+      selector === toFunctionSelector(formatAbiItem(x)),
   )
   if (!description)
     throw new AbiFunctionSignatureNotFoundError(signature, {

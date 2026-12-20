@@ -557,3 +557,27 @@ test('overloads: tuple', () => {
       }
     `)
 })
+
+test('overload: address vs uint256 with bigint arg', () => {
+  const abi = [
+    {
+      inputs: [{ name: 'a', type: 'address' }],
+      name: 'foo',
+      outputs: [],
+      stateMutability: 'nonpayable',
+      type: 'function',
+    },
+    {
+      inputs: [{ name: 'a', type: 'uint256' }],
+      name: 'foo',
+      outputs: [],
+      stateMutability: 'nonpayable',
+      type: 'function',
+    },
+  ] as const
+
+  expect(getAbiItem({ abi, name: 'foo', args: [420n] })).toEqual(abi[1])
+  expect(
+    getAbiItem({ abi, name: 'foo', args: [accounts[0].base32Address] }),
+  ).toEqual(abi[0])
+})

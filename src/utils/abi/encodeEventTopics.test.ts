@@ -393,3 +393,28 @@ test("errors: event doesn't exist", () => {
     ]
   `)
 })
+
+test('falsy indexed args (0n, false) and 0x-prefixed string', () => {
+  expect(
+    encodeEventTopics({
+      abi: [
+        {
+          inputs: [
+            { indexed: true, name: 'id', type: 'uint256' },
+            { indexed: true, name: 'flag', type: 'bool' },
+            { indexed: true, name: 'label', type: 'string' },
+          ],
+          name: 'Edge',
+          type: 'event',
+        },
+      ],
+      eventName: 'Edge',
+      args: { id: 0n, flag: false, label: '0x1234' },
+    }),
+  ).toEqual([
+    '0xc5f1084fa970f3ad2395508bd970dc7c16d3f5761232f24dcb4d6bb792ccec78',
+    '0x0000000000000000000000000000000000000000000000000000000000000000',
+    '0x0000000000000000000000000000000000000000000000000000000000000000',
+    '0x1ac7d1b81b7ba1025b36ccb86723da6ee5a87259f1c2fd5abe69d3200b512ec8',
+  ])
+})

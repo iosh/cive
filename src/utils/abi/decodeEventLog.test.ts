@@ -393,3 +393,45 @@ test('args: data – unnamed (address,address,uint256)', () => {
     ],
   })
 })
+
+test('indexed address[] topic stays raw hash while non-indexed address[] converts to base32', () => {
+  const abi = [
+    {
+      inputs: [
+        { indexed: true, name: 'owner', type: 'address' },
+        { indexed: true, name: 'indexedAddrs', type: 'address[]' },
+        { indexed: false, name: 'recipients', type: 'address[]' },
+      ],
+      name: 'Batch',
+      type: 'event',
+    },
+  ] as const
+  const topicHash =
+    '0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+  const event = decodeEventLog({
+    abi,
+    topics: [
+      '0xa3abf44da112ab071c248adb11c76a55302128912960c917f8a06b68ae4d99cd',
+      '0x00000000000000000000000018da6bf26964af9d7eed9e03e53415d37aa96045',
+      topicHash,
+    ],
+    data: '0x00000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000001000000000000000000000000139fd6e51aad88f6f4ce6ab8827279cfffb92266',
+    networkId: accounts[0].netId,
+  })
+  expect(event).toEqual({
+    eventName: 'Batch',
+    args: {
+      owner: hexAddressToBase32({
+        hexAddress: '0x18da6bf26964af9d7eed9e03e53415d37aa96045',
+        networkId: accounts[0].netId,
+      }),
+      indexedAddrs: topicHash,
+      recipients: [
+        hexAddressToBase32({
+          hexAddress: '0x139fd6e51aad88f6f4ce6ab8827279cfffb92266',
+          networkId: accounts[0].netId,
+        }),
+      ],
+    },
+  })
+})

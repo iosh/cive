@@ -89,7 +89,7 @@ export {
   type FormatAbiParamsErrorType,
   formatAbiItem,
   formatAbiParams,
-} from './abi/formatAbiItem.js'
+} from 'viem/utils'
 export {
   type ParseAccountErrorType,
   parseAccount,

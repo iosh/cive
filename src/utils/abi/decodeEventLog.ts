@@ -1,6 +1,12 @@
-import type { Abi, AbiParameter } from '../../types/abitype.js'
-
+import {
+  type DecodeEventLogErrorType as ViemDecodeEventLogErrorType,
+  type DecodeEventLogParameters as ViemDecodeEventLogParameters,
+  toEventSelector,
+  decodeEventLog as viemDecodeEventLog,
+} from 'viem'
+import { formatAbiItem } from 'viem/utils'
 import type { ErrorType } from '../../errors/utils.js'
+import type { Abi, AbiEvent } from '../../types/abitype.js'
 import type {
   ContractEventArgsFromTopics,
   ContractEventName,
@@ -12,28 +18,8 @@ import type {
   Prettify,
   UnionEvaluate,
 } from '../../types/utils.js'
-
-import {
-  AbiDecodingDataSizeTooSmallError,
-  type AbiDecodingDataSizeTooSmallErrorType,
-  AbiEventSignatureEmptyTopicsError,
-  type AbiEventSignatureEmptyTopicsErrorType,
-  AbiEventSignatureNotFoundError,
-  type AbiEventSignatureNotFoundErrorType,
-  DecodeLogDataMismatch,
-  type DecodeLogDataMismatchErrorType,
-  DecodeLogTopicsMismatch,
-  type DecodeLogTopicsMismatchErrorType,
-  type ToEventSelectorErrorType,
-  size,
-  toEventSelector,
-} from 'viem'
-import { PositionOutOfBoundsError } from '../../errors/cursor.js'
-import {
-  type DecodeAbiParametersErrorType,
-  decodeAbiParameters,
-} from './decodeAbiParameters.js'
-import { type FormatAbiItemErrorType, formatAbiItem } from './formatAbiItem.js'
+import { convertHexAddressesToBase32 } from './decodeAbiParameters.js'
+import { hasAddressParam } from './encodeAbiParameters.js'
 
 export type DecodeEventLogParameters<
   abi extends Abi | readonly unknown[] = Abi,
@@ -86,18 +72,7 @@ export type DecodeEventLogReturnType<
       args: readonly unknown[] | undefined
     }
 
-export type DecodeEventLogErrorType =
-  | AbiDecodingDataSizeTooSmallErrorType
-  | AbiEventSignatureEmptyTopicsErrorType
-  | AbiEventSignatureNotFoundErrorType
-  | DecodeAbiParametersErrorType
-  | DecodeLogTopicsMismatchErrorType
-  | DecodeLogDataMismatchErrorType
-  | FormatAbiItemErrorType
-  | ToEventSelectorErrorType
-  | ErrorType
-
-const docsPath = '/docs/contract/decodeEventLog'
+export type DecodeEventLogErrorType = ViemDecodeEventLogErrorType | ErrorType
 
 export function decodeEventLog<
   const abi extends Abi | readonly unknown[],
@@ -108,113 +83,139 @@ export function decodeEventLog<
 >(
   parameters: DecodeEventLogParameters<abi, eventName, topics, data, strict>,
 ): DecodeEventLogReturnType<abi, eventName, topics, data, strict> {
-  const {
+  const { abi, data, eventName, strict, topics, networkId } =
+    parameters as DecodeEventLogParameters
+
+  const decoded = viemDecodeEventLog({
     abi,
     data,
-    strict: strict_,
+    eventName,
+    strict,
     topics,
-    networkId,
-  } = parameters as DecodeEventLogParameters
+  } as ViemDecodeEventLogParameters)
 
-  const strict = strict_ ?? true
-  const [signature, ...argTopics] = topics
-  if (!signature) throw new AbiEventSignatureEmptyTopicsError({ docsPath })
+  if (!decoded.args)
+    return decoded as unknown as DecodeEventLogReturnType<
+      abi,
+      eventName,
+      topics,
+      data,
+      strict
+    >
 
-  const abiItem = (() => {
-    if (abi.length === 1) return abi[0]
-    return abi.find(
-      (x) =>
-        x.type === 'event' &&
-        signature === toEventSelector(formatAbiItem(x) as EventDefinition),
-    )
-  })()
+  const abiItem = findDecodedEventAbiItem(abi as Abi, {
+    args: decoded.args,
+    eventName: decoded.eventName,
+    topics,
+  })
+  if (!abiItem?.inputs?.some(hasAddressParam))
+    return decoded as unknown as DecodeEventLogReturnType<
+      abi,
+      eventName,
+      topics,
+      data,
+      strict
+    >
 
-  if (!(abiItem && 'name' in abiItem) || abiItem.type !== 'event')
-    throw new AbiEventSignatureNotFoundError(signature, { docsPath })
-
-  const { name, inputs } = abiItem
-  const isUnnamed = inputs?.some((x) => !('name' in x && x.name))
-
-  let args: any = isUnnamed ? [] : {}
-
-  // Decode topics (indexed args).
-  const indexedInputs = inputs.filter((x) => 'indexed' in x && x.indexed)
-  for (let i = 0; i < indexedInputs.length; i++) {
-    const param = indexedInputs[i]
-    const topic = argTopics[i]
-    if (!topic)
-      throw new DecodeLogTopicsMismatch({
-        abiItem,
-        param: param as AbiParameter & { indexed: boolean },
-      })
-    args[isUnnamed ? i : param.name || i] = decodeTopic({
-      param,
-      value: topic,
-      networkId,
-    })
-  }
-
-  // Decode data (non-indexed args).
-  const nonIndexedInputs = inputs.filter((x) => !('indexed' in x && x.indexed))
-  if (nonIndexedInputs.length > 0) {
-    if (data && data !== '0x') {
-      try {
-        const decodedData = decodeAbiParameters(
-          nonIndexedInputs,
-          data,
-          networkId,
-        )
-        if (decodedData) {
-          if (isUnnamed) args = [...args, ...decodedData]
-          else {
-            for (let i = 0; i < nonIndexedInputs.length; i++) {
-              args[nonIndexedInputs[i].name!] = decodedData[i]
-            }
-          }
+  const { inputs } = abiItem
+  const args = Array.isArray(decoded.args)
+    ? (() => {
+        const result = [...decoded.args]
+        for (let i = 0; i < result.length; i++) {
+          if (i in decoded.args && inputs[i])
+            result[i] = convertHexAddressesToBase32(
+              inputs[i],
+              result[i],
+              networkId,
+            )
         }
-      } catch (err) {
-        if (strict) {
-          if (
-            err instanceof AbiDecodingDataSizeTooSmallError ||
-            err instanceof PositionOutOfBoundsError
-          )
-            throw new DecodeLogDataMismatch({
-              abiItem,
-              data: data,
-              params: nonIndexedInputs,
-              size: size(data),
-            })
-          throw err
+        return result
+      })()
+    : (() => {
+        const record = decoded.args as unknown as Record<string, unknown>
+        const result: Record<string, unknown> = { ...record }
+        for (const input of inputs) {
+          if (input.name && input.name in record)
+            result[input.name] = convertHexAddressesToBase32(
+              input,
+              record[input.name],
+              networkId,
+            )
         }
-      }
-    } else if (strict) {
-      throw new DecodeLogDataMismatch({
-        abiItem,
-        data: '0x',
-        params: nonIndexedInputs,
-        size: 0,
-      })
-    }
-  }
+        return result
+      })()
 
   return {
-    eventName: name,
-    args: Object.values(args).length > 0 ? args : undefined,
+    ...decoded,
+    args,
   } as unknown as DecodeEventLogReturnType<abi, eventName, topics, data, strict>
 }
 
-function decodeTopic({
-  param,
-  value,
-  networkId,
-}: { param: AbiParameter; value: Hex; networkId: number }) {
+const eventsBySelectorCache = /*#__PURE__*/ new WeakMap<
+  Abi,
+  { abi: readonly Abi[number][]; items: Map<Hex, AbiEvent[]> }
+>()
+
+function getEventsBySelector(abi: Abi): Map<Hex, AbiEvent[]> {
+  const cached = eventsBySelectorCache.get(abi)
   if (
-    param.type === 'string' ||
-    param.type === 'bytes' ||
-    param.type === 'tuple' ||
-    param.type.match(/^(.*)\[(\d+)?\]$/)
+    cached &&
+    cached.abi.length === abi.length &&
+    cached.abi.every((item, i) => item === abi[i])
   )
-    return value
-  const decodedArg = decodeAbiParameters([param], value, networkId) || []
-  return decodedArg[0]
+    return cached.items
+
+  const items = new Map<Hex, AbiEvent[]>()
+  for (const item of abi) {
+    if (item.type !== 'event' || !('name' in item) || item.anonymous) continue
+    const selector = toEventSelector(formatAbiItem(item) as EventDefinition)
+    const list = items.get(selector)
+    if (list) list.push(item)
+    else items.set(selector, [item])
+  }
+  eventsBySelectorCache.set(abi, { abi: [...abi], items })
+  return items
+}
+
+function findDecodedEventAbiItem(
+  abi: Abi,
+  {
+    args,
+    eventName,
+    topics,
+  }: {
+    args: unknown
+    eventName: string | undefined
+    topics: readonly Hex[]
+  },
+): AbiEvent | undefined {
+  const signature = topics[0]?.toLowerCase() as Hex | undefined
+  if (signature) {
+    const bySelector = getEventsBySelector(abi).get(signature) ?? []
+    if (bySelector.length === 1) return bySelector[0]
+    if (bySelector.length > 1) {
+      const topicArgCount = topics.length - 1
+      return (
+        bySelector.find((x) => {
+          const indexedCount =
+            x.inputs?.filter((input) => input.indexed).length ?? 0
+          if (indexedCount !== topicArgCount) return false
+          if (!Array.isArray(args) && typeof args === 'object' && args !== null)
+            return Object.keys(args).every((k) =>
+              x.inputs?.some((input) => input.name === k),
+            )
+          return true
+        }) ?? bySelector[0]
+      )
+    }
+  }
+
+  return abi.find(
+    (x): x is AbiEvent =>
+      x.type === 'event' &&
+      x.anonymous === true &&
+      x.name === eventName &&
+      (x.inputs?.filter((input) => input.indexed).length ?? 0) ===
+        topics.length,
+  )
 }

@@ -23,14 +23,15 @@ import {
   type ToBytesErrorType,
   type ToEventSelectorErrorType,
   keccak256,
+  stringToBytes,
   toBytes,
   toEventSelector,
 } from 'viem'
+import { type FormatAbiItemErrorType, formatAbiItem } from 'viem/utils'
 import {
   type EncodeAbiParametersErrorType,
   encodeAbiParameters,
 } from './encodeAbiParameters.js'
-import { type FormatAbiItemErrorType, formatAbiItem } from './formatAbiItem.js'
 import { type GetAbiItemErrorType, getAbiItem } from './getAbiItem.js'
 
 const docsPath = '/docs/contract/encodeEventTopics'
@@ -93,9 +94,6 @@ export function encodeEventTopics<
   if (abiItem.type !== 'event')
     throw new AbiEventNotFoundError(undefined, { docsPath })
 
-  const definition = formatAbiItem(abiItem)
-  const signature = toEventSelector(definition as EventDefinition)
-
   let topics: (Hex | Hex[] | null)[] = []
   if (args && 'inputs' in abiItem) {
     const indexedInputs = abiItem.inputs?.filter(
@@ -114,10 +112,16 @@ export function encodeEventTopics<
             return args_[i].map((_: any, j: number) =>
               encodeArg({ param, value: args_[i][j] }),
             )
-          return args_[i] ? encodeArg({ param, value: args_[i] }) : null
+          return typeof args_[i] !== 'undefined' && args_[i] !== null
+            ? encodeArg({ param, value: args_[i] })
+            : null
         }) ?? []
     }
   }
+  if (abiItem.anonymous) return topics as EncodeEventTopicsReturnType
+
+  const definition = formatAbiItem(abiItem)
+  const signature = toEventSelector(definition as EventDefinition)
   return [signature, ...topics]
 }
 
@@ -132,8 +136,8 @@ function encodeArg({
   param,
   value,
 }: { param: AbiParameter; value: AbiParameterToPrimitiveType<AbiParameter> }) {
-  if (param.type === 'string' || param.type === 'bytes')
-    return keccak256(toBytes(value as string))
+  if (param.type === 'string') return keccak256(stringToBytes(value as string))
+  if (param.type === 'bytes') return keccak256(toBytes(value as string))
   if (param.type === 'tuple' || param.type.match(/^(.*)\[(\d+)?\]$/))
     throw new FilterTypeNotSupportedError(param.type)
   return encodeAbiParameters([param], [value])

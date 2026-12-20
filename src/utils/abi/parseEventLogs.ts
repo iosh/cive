@@ -1,4 +1,5 @@
 import {
+  AbiEventSignatureEmptyTopicsError,
   AbiEventSignatureNotFoundError,
   DecodeLogDataMismatch,
   DecodeLogTopicsMismatch,
@@ -70,6 +71,12 @@ export function parseEventLogs<
   eventName,
   strict
 > {
+  const eventNames = eventName
+    ? Array.isArray(eventName)
+      ? eventName
+      : [eventName as string]
+    : undefined
+
   return logs
     .map((log) => {
       try {
@@ -79,13 +86,17 @@ export function parseEventLogs<
           strict,
           networkId,
         })
-        if (eventName && !eventName.includes(event.eventName!)) return null
+        if (eventNames && !eventNames.includes(event.eventName!)) return null
         return { ...event, ...log }
       } catch (err) {
         let eventName: string | undefined
         let isUnnamed: boolean | undefined
 
-        if (err instanceof AbiEventSignatureNotFoundError) return null
+        if (
+          err instanceof AbiEventSignatureNotFoundError ||
+          err instanceof AbiEventSignatureEmptyTopicsError
+        )
+          return null
         if (
           err instanceof DecodeLogDataMismatch ||
           err instanceof DecodeLogTopicsMismatch
