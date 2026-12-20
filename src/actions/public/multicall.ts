@@ -1,9 +1,12 @@
-import { AbiDecodingZeroDataError, BaseError } from 'viem'
+import {
+  AbiDecodingZeroDataError,
+  BaseError,
+  RawContractError,
+  multicall3Abi,
+} from 'viem'
 import type { Address } from '../../accounts/types.js'
 import type { Client } from '../../clients/createClient.js'
 import type { Transport } from '../../clients/transports/createTransport.js'
-import { multicall3Abi } from '../../constants/abis.js'
-import { RawContractError } from '../../errors/contract.js'
 import {
   type GetContractErrorReturnType,
   getContractError,

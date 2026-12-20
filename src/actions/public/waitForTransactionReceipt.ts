@@ -1,22 +1,19 @@
-import type { Client } from '../../clients/createClient.js'
-import type { Transport } from '../../clients/transports/createTransport.js'
-import { BlockNotFoundError } from '../../errors/block.js'
 import {
   TransactionNotFoundError,
   TransactionReceiptNotFoundError,
   WaitForTransactionReceiptTimeoutError,
-} from '../../errors/transaction.js'
+  withRetry,
+} from 'viem'
+import { stringify } from 'viem/utils'
+import type { Client } from '../../clients/createClient.js'
+import type { Transport } from '../../clients/transports/createTransport.js'
+import { BlockNotFoundError } from '../../errors/block.js'
 import type { ErrorType } from '../../errors/utils.js'
 import type { Chain } from '../../types/chain.js'
 import type { Hash } from '../../types/misc.js'
 import { type ObserveErrorType, observe } from '../../types/observe.js'
 import type { Transaction } from '../../types/transaction.js'
 import { getAction } from '../../utils/getAction.js'
-import {
-  type WithRetryParameters,
-  withRetry,
-} from '../../utils/promise/withRetry.js'
-import { stringify } from '../../utils/stringify.js'
 import { getBlock } from './getBlock.js'
 import type { GetEpochNumberParameters } from './getEpochNumber.js'
 import {
@@ -33,6 +30,8 @@ import {
   type WatchEpochNumberErrorType,
   watchEpochNumber,
 } from './watchEpochNumber.js'
+
+type WithRetryParameters = NonNullable<Parameters<typeof withRetry>[1]>
 
 export type ReplacementReason = 'cancelled' | 'replaced' | 'repriced'
 

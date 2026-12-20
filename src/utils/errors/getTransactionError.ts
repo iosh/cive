@@ -1,4 +1,9 @@
 import { type BaseError, UnknownNodeError } from 'viem'
+import {
+  type GetNodeErrorParameters,
+  type GetNodeErrorReturnType,
+  getNodeError,
+} from 'viem/utils'
 import type { Account } from '../../accounts/types.js'
 import type { SendTransactionParameters } from '../../actions/wallet/sendTransaction.js'
 
@@ -8,11 +13,6 @@ import {
 } from '../../errors/transaction.js'
 import type { ErrorType } from '../../errors/utils.js'
 import type { Chain } from '../../types/chain.js'
-import {
-  type GetNodeErrorParameters,
-  type GetNodeErrorReturnType,
-  getNodeError,
-} from './getNodeError.js'
 
 export type GetTransactionErrorParameters = Omit<
   SendTransactionParameters,
@@ -35,7 +35,7 @@ export function getTransactionError<err extends ErrorType<string>>(
   const cause = (() => {
     const cause = getNodeError(
       err as {} as BaseError,
-      args as GetNodeErrorParameters,
+      args as unknown as GetNodeErrorParameters,
     )
     if (cause instanceof UnknownNodeError) return err as {} as BaseError
     return cause

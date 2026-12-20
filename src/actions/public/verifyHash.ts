@@ -1,4 +1,8 @@
-import type { IsHexErrorType, ToHexErrorType } from 'viem'
+import {
+  type IsHexErrorType,
+  type ToHexErrorType,
+  universalSignatureValidatorAbi,
+} from 'viem'
 import {
   bytesToHex,
   isAddressEqual,
@@ -10,7 +14,6 @@ import { serializeSignature } from '../../accounts/index.js'
 import { publicKeyToHexAddress } from '../../accounts/utils/publicKeyToHexAddress.js'
 import type { Client } from '../../clients/createClient.js'
 import type { Transport } from '../../clients/transports/createTransport.js'
-import { universalSignatureValidatorAbi } from '../../constants/abis.js'
 import { universalSignatureValidatorByteCode } from '../../constants/contract.js'
 import { CallExecutionError } from '../../errors/contract.js'
 import type { ErrorType } from '../../errors/utils.js'

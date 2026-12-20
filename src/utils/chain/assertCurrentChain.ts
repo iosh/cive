@@ -1,10 +1,9 @@
+import { ChainNotFoundError, type ChainNotFoundErrorType } from 'viem'
 import type { ErrorType } from '../../errors/utils.js'
 import type { Chain } from '../../types/chain.js'
 import {
   ChainMismatchError,
   type ChainMismatchErrorType,
-  ChainNotFoundError,
-  type ChainNotFoundErrorType,
 } from '../errors/chain.js'
 
 export type AssertCurrentChainParameters = {

@@ -189,10 +189,9 @@ export {
 
 export { formatCFX } from './unit/formatCFX.js'
 export { formatGDrip } from './unit/formatGDrip.js'
-export { formatUnits } from './unit/formatUnits.js'
 export { parseCFX } from './unit/parseCFX.js'
 export { parseGDrip } from './unit/parseGDrip.js'
-export { parseUnits } from './unit/parseUnits.js'
+export { formatUnits, parseUnits } from 'viem/utils'
 
 export {
   decodeDeployData,

@@ -3,6 +3,8 @@ import {
   type BaseErrorType,
   FeeCapTooHighError,
   type FeeCapTooHighErrorType,
+  InvalidChainIdError,
+  type InvalidChainIdErrorType,
   TipAboveFeeCapError,
   type TipAboveFeeCapErrorType,
 } from 'viem'
@@ -17,10 +19,6 @@ import {
   InvalidAddressError,
   type InvalidAddressErrorType,
 } from '../errors/address.js'
-import {
-  InvalidChainIdError,
-  type InvalidChainIdErrorType,
-} from '../errors/chain.js'
 
 export type AssertTransactionEIP4844ErrorType =
   | AssertTransactionEIP1559ErrorType

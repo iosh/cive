@@ -1,7 +1,7 @@
+import { WaitForTransactionReceiptTimeoutError } from 'viem'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import { devConflux } from '~test/src/conflux/client.js'
 import { accounts, getTestAccount } from '../../../test/src/constants.js'
-import { WaitForTransactionReceiptTimeoutError } from '../../errors/transaction.js'
 import { parseCFX, parseGDrip } from '../../utils/index.js'
 import { wait } from '../../utils/wait.js'
 import { mine } from '../test/mine.js'

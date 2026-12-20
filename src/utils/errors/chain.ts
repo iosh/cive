@@ -61,49 +61,6 @@ export class ChainMismatchError extends BaseError {
   }
 }
 
-export type ChainNotFoundErrorType = ChainNotFoundError & {
-  name: 'ChainNotFoundError'
-}
-export class ChainNotFoundError extends BaseError {
-  override name = 'ChainNotFoundError'
-
-  constructor() {
-    super(
-      [
-        'No chain was provided to the request.',
-        'Please provide a chain with the `chain` argument on the Action, or by supplying a `chain` to WalletClient.',
-      ].join('\n'),
-    )
-  }
-}
-
-export type ClientChainNotConfiguredErrorType =
-  ClientChainNotConfiguredError & {
-    name: 'ClientChainNotConfiguredError'
-  }
-export class ClientChainNotConfiguredError extends BaseError {
-  override name = 'ClientChainNotConfiguredError'
-
-  constructor() {
-    super('No chain was provided to the Client.')
-  }
-}
-
-export type InvalidChainIdErrorType = InvalidChainIdError & {
-  name: 'InvalidChainIdError'
-}
-export class InvalidChainIdError extends BaseError {
-  override name = 'InvalidChainIdError'
-
-  constructor({ chainId }: { chainId?: number | string | undefined }) {
-    super(
-      typeof chainId === 'number' || typeof chainId === 'string'
-        ? `Chain ID "${chainId}" is invalid.`
-        : 'Chain ID is invalid.',
-    )
-  }
-}
-
 export type InvalidChainNameErrorType = InvalidChainNameError & {
   name: 'InvalidChainNameError'
 }

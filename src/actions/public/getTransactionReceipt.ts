@@ -1,11 +1,11 @@
-import type { Hash } from 'viem'
+import {
+  type Hash,
+  TransactionReceiptNotFoundError,
+  type TransactionReceiptNotFoundErrorType,
+} from 'viem'
 import type { RequestErrorType } from 'viem/utils'
 import type { Client } from '../../clients/createClient.js'
 import type { Transport } from '../../clients/transports/createTransport.js'
-import {
-  TransactionReceiptNotFoundError,
-  type TransactionReceiptNotFoundErrorType,
-} from '../../errors/transaction.js'
 import type { ErrorType } from '../../errors/utils.js'
 import type { Chain } from '../../types/chain.js'
 import {

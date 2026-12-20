@@ -1,4 +1,4 @@
-import { hexToBigInt } from 'viem/utils'
+import { hexToBigInt, stringify } from 'viem/utils'
 import type { Client } from '../../clients/createClient.js'
 import type { Transport } from '../../clients/transports/createTransport.js'
 import type { ErrorType } from '../../errors/utils.js'
@@ -7,7 +7,6 @@ import { observe } from '../../types/observe.js'
 import type { HasTransportType } from '../../types/transport.js'
 import { getAction } from '../../utils/getAction.js'
 import { type PollErrorType, poll } from '../../utils/poll.js'
-import { stringify } from '../../utils/stringify.js'
 import {
   type GetEpochNumberParameters,
   type GetEpochNumberReturnType,

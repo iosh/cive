@@ -1,19 +1,9 @@
-import type { Abi, Address } from '../types/abitype.js'
-
+import { BaseError, getAbiItem } from 'viem'
+import { formatAbiItem, formatAbiItemWithArgs } from 'viem/utils'
 import { parseAccount } from '../accounts/utils/parseAccount.js'
 import type { CallParameters } from '../actions/public/call.js'
-
-import {
-  AbiErrorSignatureNotFoundError,
-  BaseError,
-  type DecodeErrorResultReturnType,
-  decodeErrorResult,
-  getAbiItem,
-} from 'viem'
-import { formatAbiItem, formatAbiItemWithArgs } from 'viem/utils'
-import { panicReasons } from '../constants/solidity.js'
+import type { Abi, Address } from '../types/abitype.js'
 import type { Chain } from '../types/chain.js'
-import type { Hex } from '../types/misc.js'
 import { formatCFX } from '../utils/unit/formatCFX.js'
 import { formatGDrip } from '../utils/unit/formatGDrip.js'
 import { prettyPrint } from './transaction.js'
@@ -158,118 +148,6 @@ export class ContractFunctionExecutionError extends BaseError {
   }
 }
 
-export type ContractFunctionRevertedErrorType =
-  ContractFunctionRevertedError & {
-    name: 'ContractFunctionRevertedError'
-  }
-export class ContractFunctionRevertedError extends BaseError {
-  override name = 'ContractFunctionRevertedError'
-
-  data?: DecodeErrorResultReturnType | undefined
-  reason?: string | undefined
-  signature?: Hex | undefined
-
-  constructor({
-    abi,
-    data,
-    functionName,
-    message,
-  }: {
-    abi: Abi
-    data?: Hex | undefined
-    functionName: string
-    message?: string | undefined
-  }) {
-    let cause: Error | undefined
-    let decodedData: DecodeErrorResultReturnType | undefined = undefined
-    let metaMessages: string[] | undefined
-    let reason: string | undefined
-    if (data && data !== '0x') {
-      try {
-        decodedData = decodeErrorResult({ abi, data })
-        const { abiItem, errorName, args: errorArgs } = decodedData
-        if (errorName === 'Error') {
-          reason = (errorArgs as [string])[0]
-        } else if (errorName === 'Panic') {
-          const [firstArg] = errorArgs as [number]
-          reason = panicReasons[firstArg as keyof typeof panicReasons]
-        } else {
-          const errorWithParams = abiItem
-            ? formatAbiItem(abiItem, { includeName: true })
-            : undefined
-          const formattedArgs =
-            abiItem && errorArgs
-              ? formatAbiItemWithArgs({
-                  abiItem,
-                  args: errorArgs,
-                  includeFunctionName: false,
-                  includeName: false,
-                })
-              : undefined
-
-          metaMessages = [
-            errorWithParams ? `Error: ${errorWithParams}` : '',
-            formattedArgs && formattedArgs !== '()'
-              ? `       ${[...Array(errorName?.length ?? 0).keys()]
-                  .map(() => ' ')
-                  .join('')}${formattedArgs}`
-              : '',
-          ]
-        }
-      } catch (err) {
-        cause = err as Error
-      }
-    } else if (message) reason = message
-
-    let signature: Hex | undefined
-    if (cause instanceof AbiErrorSignatureNotFoundError) {
-      signature = cause.signature
-      metaMessages = [
-        `Unable to decode signature "${signature}" as it was not found on the provided ABI.`,
-        'Make sure you are using the correct ABI and that the error exists on it.',
-        `You can look up the decoded signature here: https://openchain.xyz/signatures?query=${signature}.`,
-      ]
-    }
-
-    super(
-      (reason && reason !== 'execution reverted') || signature
-        ? [
-            `The contract function "${functionName}" reverted with the following ${
-              signature ? 'signature' : 'reason'
-            }:`,
-            reason || signature,
-          ].join('\n')
-        : `The contract function "${functionName}" reverted.`,
-      {
-        cause,
-        metaMessages,
-      },
-    )
-
-    this.data = decodedData
-    this.reason = reason
-    this.signature = signature
-  }
-}
-
-export type ContractFunctionZeroDataErrorType =
-  ContractFunctionZeroDataError & {
-    name: 'ContractFunctionZeroDataError'
-  }
-export class ContractFunctionZeroDataError extends BaseError {
-  override name = 'ContractFunctionZeroDataError'
-  constructor({ functionName }: { functionName: string }) {
-    super(`The contract function "${functionName}" returned no data ("0x").`, {
-      metaMessages: [
-        'This could be due to any of the following:',
-        `  - The contract does not have the function "${functionName}",`,
-        '  - The parameters passed to the contract function may be invalid, or',
-        '  - The address is not a contract.',
-      ],
-    })
-  }
-}
-
 export type CounterfactualDeploymentFailedErrorType =
   CounterfactualDeploymentFailedError & {
     name: 'CounterfactualDeploymentFailedError'
@@ -289,26 +167,5 @@ export class CounterfactualDeploymentFailedError extends BaseError {
         ],
       },
     )
-  }
-}
-
-export type RawContractErrorType = RawContractError & {
-  name: 'RawContractError'
-}
-export class RawContractError extends BaseError {
-  code = 3
-  override name = 'RawContractError'
-
-  data?: Hex | { data?: Hex | undefined } | undefined
-
-  constructor({
-    data,
-    message,
-  }: {
-    data?: Hex | { data?: Hex | undefined } | undefined
-    message?: string | undefined
-  }) {
-    super(message || '')
-    this.data = data
   }
 }

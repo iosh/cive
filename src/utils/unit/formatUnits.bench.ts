@@ -1,6 +1,5 @@
+import { formatUnits } from 'viem/utils'
 import { describe, test } from 'vitest'
-
-import { formatUnits } from './formatUnits.js'
 
 describe('Format Unit', () => {
   test('viem: `formatUnits`', async ({ bench }) => {

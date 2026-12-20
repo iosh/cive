@@ -1,7 +1,6 @@
 import {
   type AssertRequestErrorType,
   BaseError,
-  ChainDoesNotSupportContract,
   ClientChainNotConfiguredError,
   type DecodeFunctionResultErrorType,
   type EncodeFunctionDataErrorType,
@@ -31,6 +30,7 @@ import type { ExactPartial, UnionOmit } from '../../types/utils.js'
 import { decodeFunctionResult } from '../../utils/abi/decodeFunctionResult.js'
 import { encodeFunctionData } from '../../utils/abi/encodeFunctionData.js'
 import { getChainContractAddress } from '../../utils/chain/getChainContractAddress.js'
+import { ChainDoesNotSupportContract } from '../../utils/errors/chain.js'
 import { getCallError } from '../../utils/errors/getCallError.js'
 import {
   type FormattedTransactionRequest,

@@ -1,8 +1,8 @@
+import { withCache } from 'viem'
 import type { Client } from '../../clients/createClient.js'
 import type { Transport } from '../../clients/transports/createTransport.js'
 import type { EpochTag } from '../../types/block.js'
 import type { Chain } from '../../types/chain.js'
-import { withCache } from '../../utils/promise/withCache.js'
 
 export type GetEpochNumberParameters<TEpochTag extends EpochTag = EpochTag> = {
   epochTag?: Exclude<TEpochTag, 'latest_confirmed'>
