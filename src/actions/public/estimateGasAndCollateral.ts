@@ -27,9 +27,7 @@ export type EstimateGasAndCollateralParameters<
         /**
          * @default 'latest_state'
          */
-        epochTag?:
-          | Exclude<EpochTag, 'latest_finalized' | 'latest_mined'>
-          | undefined
+        epochTag?: Exclude<EpochTag, 'latest_mined'> | undefined
         epochNumber?: never | undefined
       }
     | {
@@ -64,7 +62,8 @@ export async function estimateGasAndCollateral<
   } = args
   const account = account_ ? parseAccount(account_) : undefined
 
-  const _epochNumber = epochNumber ? numberToHex(epochNumber) : undefined
+  const _epochNumber =
+    typeof epochNumber !== 'undefined' ? numberToHex(epochNumber) : undefined
   const epoch = _epochNumber || epochTag
 
   const chainFormat = client.chain?.formatters?.transactionRequest?.format

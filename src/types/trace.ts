@@ -1,7 +1,17 @@
 import type { Hash, Hex } from 'viem'
-import type { Address } from '../accounts/types.js'
+import type { Address, HexAddress } from '../accounts/types.js'
+import type { EpochNumber, EpochTag } from './block.js'
 
 export type TraceSpace = 'native' | 'evm'
+
+export type TraceActionType =
+  | 'call'
+  | 'create'
+  | 'call_result'
+  | 'create_result'
+  | 'internal_transfer_action'
+  | 'set_auth'
+  | 'self_destruct'
 
 export type TraceCallType =
   | 'none'
@@ -141,4 +151,24 @@ export type TraceBlock<TQuantity = bigint> = {
   epochHash: Hash
   epochNumber: TQuantity
   transactionTraces: TransactionTrace<TQuantity>[]
+}
+
+export type TraceFilter<
+  TQuantity = bigint,
+  TAddress extends Address | HexAddress = Address | HexAddress,
+> = {
+  fromEpoch?:
+    | EpochNumber<TQuantity>
+    | Exclude<EpochTag, 'latest_mined'>
+    | undefined
+  toEpoch?:
+    | EpochNumber<TQuantity>
+    | Exclude<EpochTag, 'latest_mined'>
+    | undefined
+  fromAddress?: TAddress | TAddress[] | undefined
+  toAddress?: TAddress | TAddress[] | undefined
+  blockHashes?: Hash[] | undefined
+  actionTypes?: TraceActionType | TraceActionType[] | undefined
+  after?: TQuantity | undefined
+  count?: TQuantity | undefined
 }

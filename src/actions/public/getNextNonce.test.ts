@@ -34,7 +34,7 @@ test('with epoch tag', async () => {
       address: sourceAccount.address,
       epochNumber: 0n,
     }),
-  ).toBe(1)
+  ).toBe(0)
 
   expect(
     await getNextNonce(client, {

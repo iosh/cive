@@ -1,5 +1,5 @@
 import type { Index, Quantity } from 'viem'
-import type { Address } from '../accounts/types.js'
+import type { Address, HexAddress } from '../accounts/types.js'
 import type { AccountPending, AccountPendingTransaction } from './account.js'
 import type { Block, EpochNumber, EpochTag } from './block.js'
 import type { ChainAccount } from './chainAccount.js'
@@ -20,7 +20,7 @@ import type {
 import type { Reward } from './reward.js'
 import type { Sponsor } from './sponsor.js'
 import type { Supply } from './supply.js'
-import type { LocalizedTrace, Trace, TraceBlock } from './trace.js'
+import type { LocalizedTrace, Trace, TraceBlock, TraceFilter } from './trace.js'
 import type {
   TransactionEIP1559,
   TransactionEIP2930,
@@ -31,6 +31,7 @@ import type {
   TransactionRequestLegacy,
   TransactionType,
 } from './transaction.js'
+import type { TxPoolStatus } from './txpool.js'
 import type { OneOf, UnionOmit } from './utils.js'
 import type { Vote } from './vote.js'
 
@@ -116,6 +117,10 @@ export type RpcTraceBlock = TraceBlock<Quantity>
 export type RpcTrace = Trace<Quantity>
 
 export type RpcLocalizedTrace = LocalizedTrace<Quantity>
+
+export type RpcTraceFilter = TraceFilter<Quantity, HexAddress>
+
+export type RpcTxPoolStatus = TxPoolStatus<Quantity>
 
 type SuccessResult<result> = {
   method?: undefined

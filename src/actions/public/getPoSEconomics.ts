@@ -9,9 +9,7 @@ export type GetPoSEconomicsParameters =
       /**
        * @default 'latest_state'
        */
-      epochTag?:
-        | Exclude<EpochTag, 'latest_finalized' | 'latest_mined'>
-        | undefined
+      epochTag?: Exclude<EpochTag, 'latest_mined'> | undefined
       epochNumber?: never | undefined
     }
   | {
@@ -29,7 +27,8 @@ export async function getPoSEconomics<TChain extends Chain | undefined>(
   client: Client<Transport, TChain>,
   { epochNumber, epochTag = 'latest_state' }: GetPoSEconomicsParameters = {},
 ): Promise<GetPoSEconomicsReturnType> {
-  const _epochNumber = epochNumber ? numberToHex(epochNumber) : undefined
+  const _epochNumber =
+    typeof epochNumber !== 'undefined' ? numberToHex(epochNumber) : undefined
   const result = await client.request({
     method: 'cfx_getPoSEconomics',
     params: [_epochNumber || epochTag],

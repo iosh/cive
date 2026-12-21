@@ -9,7 +9,8 @@ export type Decision<TQuantity = bigint> = {
 export type PoSStatus<TQuantity = bigint> = {
   epoch: TQuantity
   latestCommitted: TQuantity
-  latestVoted: TQuantity
+  latestVoted: TQuantity | null
+  latestTxNumber: TQuantity
   pivotDecision: Decision<TQuantity>
 }
 
@@ -20,7 +21,7 @@ export type PoSVotesInQueue<TQuantity = bigint> = {
 export type PoSAccountStatus<TQuantity = bigint> = {
   availableVotes: TQuantity
   forfeited: TQuantity
-  forceRetired: TQuantity
+  forceRetired: TQuantity | null
   inQueue: PoSVotesInQueue<TQuantity>[]
   locked: TQuantity
   outQueue: PoSVotesInQueue<TQuantity>[]
@@ -28,13 +29,13 @@ export type PoSAccountStatus<TQuantity = bigint> = {
 }
 
 export type PoSAccount<TQuantity = bigint> = {
-  address: Address
+  address: Hash
   blockNumber: TQuantity
   status: PoSAccountStatus<TQuantity>
 }
 
 export type PoSCommitteeNode<TQuantity = bigint> = {
-  address: Address
+  address: Hash
   votingPower: TQuantity
 }
 export type PoSElection<TQuantity = bigint> = {
@@ -50,30 +51,30 @@ export type PoSCurrentCommittee<TQuantity = bigint> = {
 }
 
 export type PoSCommittee<TQuantity = bigint> = {
-  currentCommittee: PoSCurrentCommittee
+  currentCommittee: PoSCurrentCommittee<TQuantity>
   elections: PoSElection<TQuantity>[]
 }
 
 export type PoSSignature<TQuantity = bigint> = {
-  account: Address
+  account: Hash
   votes: TQuantity
 }
 
 export type PoSBlock<TQuantity = bigint> = {
   hash: Hash
-  hight: TQuantity
+  height: TQuantity
   epoch: TQuantity
   round: TQuantity
-  miner: Address | null
+  miner: Hash | null
   lastTxNumber: TQuantity
   parentHash: Hash
-  pivotDecision: Decision<TQuantity>
+  pivotDecision: Decision<TQuantity> | null
   timestamp: TQuantity
   signatures: PoSSignature<TQuantity>[]
 }
 
 export type PoSAccountRewards<TQuantity = bigint> = {
-  posAddress: Address
+  posAddress: Hash
   powAddress: Address
   reward: TQuantity
 }
@@ -146,7 +147,7 @@ export type PoSTransactionTypeAndPayload<TQuantity = bigint> =
 
 export type PoSTransaction<TQuantity = bigint> = {
   hash: Hash
-  from: Address
+  from: Hash
   number: TQuantity
   blockHash: Hash
   blockNumber: TQuantity

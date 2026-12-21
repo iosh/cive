@@ -21,13 +21,15 @@ import type {
   RpcSponsor,
   RpcSupply,
   RpcTraceBlock,
+  RpcTraceFilter,
   RpcTransactionReceipt,
   RpcTransactionRequest,
+  RpcTxPoolStatus,
   RpcVote,
 } from './rpc.js'
 
 import type { Address, HexAddress } from '../accounts/types.js'
-import type { Block, EpochTag } from './block.js'
+import type { EpochTag } from './block.js'
 import type { Hash, Hex } from './misc.js'
 import type { PhaseNameType } from './phase.js'
 import type { RpcEpochNumber, RpcTransaction as Transaction } from './rpc.js'
@@ -152,7 +154,7 @@ export type PublicRpcSchema = [
   {
     Method: 'cfx_getBlockByHash'
     Parameters: [hash: Hash, includeTransactions?: boolean]
-    ReturnType: Block | null
+    ReturnType: RpcBlock | null
   },
   /**
    * @description Returns information about a block, identified by its epoch number.
@@ -164,7 +166,7 @@ export type PublicRpcSchema = [
       block: EpochTag | RpcEpochNumber,
       includeTransactions?: boolean,
     ]
-    ReturnType: Block | null
+    ReturnType: RpcBlock | null
   },
   /**
    * @description Returns the hash of the best block.
@@ -211,9 +213,7 @@ export type PublicRpcSchema = [
     Method: 'cfx_feeHistory'
     Parameters: [
       epochCount: Quantity,
-      newestBlock:
-        | RpcEpochNumber
-        | Exclude<EpochTag, 'latest_finalized' | 'latest_mined'>,
+      newestBlock: RpcEpochNumber | Exclude<EpochTag, 'latest_mined'>,
       rewardPercentile: number[] | undefined,
     ]
     ReturnType: RpcFeeHistory
@@ -416,7 +416,7 @@ export type PublicRpcSchema = [
   {
     Method: 'cfx_getSkippedBlocksByEpoch'
     Parameters: [epoch: EpochTag | RpcEpochNumber]
-    ReturnType: RpcBlock[]
+    ReturnType: Hash[]
   },
   /**
    * @description Returns the confirmation risk of a given block, identified by its hash.
@@ -491,7 +491,7 @@ export type PublicRpcSchema = [
    */
   {
     Method: 'cfx_getSupplyInfo'
-    Parameters: undefined
+    Parameters?: [epoch?: Exclude<EpochTag, 'latest_mined'> | RpcEpochNumber]
     ReturnType: RpcSupply
   },
   /**
@@ -524,7 +524,7 @@ export type PublicRpcSchema = [
   {
     Method: 'cfx_getBlockByBlockNumber'
     Parameters: [blockNumber: Quantity, includeTransactions: boolean]
-    ReturnType: RpcBlock
+    ReturnType: RpcBlock | null
   },
   /**
    * @description Returns PoS economics summary info.
@@ -545,15 +545,8 @@ export type PublicRpcSchema = [
    */
   {
     Method: 'cfx_getPoSRewardByEpoch'
-    Parameters: [epochNumber: RpcEpochNumber]
-    ReturnType: {
-      accountRewards: {
-        posAddress: Address
-        powAddress: Address
-        reward: Quantity
-      }[]
-      powEpochHash: Hash
-    } | null
+    Parameters: [epoch: RpcEpochNumber | EpochTag]
+    ReturnType: RpcPoSRewards | null
   },
   /**
    * @description Returns DAO vote params info
@@ -647,6 +640,15 @@ export type PublicRpcSchema = [
     ReturnType: Quantity
   },
   /**
+   * @description Return the transaction pool status.
+   * @link https://doc.confluxnetwork.org/docs/core/build/json-rpc/txpool_rpc#txpool_status
+   */
+  {
+    Method: 'txpool_status'
+    Parameters?: undefined
+    ReturnType: RpcTxPoolStatus
+  },
+  /**
    * @description Returns the current status of the PoS chain.
    * @link https://doc.confluxnetwork.org/docs/core/build/json-rpc/pos_rpc#pos_getstatus
    */
@@ -662,6 +664,15 @@ export type PublicRpcSchema = [
   {
     Method: 'pos_getAccount'
     Parameters: [address: HexAddress, blockNumber?: Quantity | undefined]
+    ReturnType: RpcPoSAccount
+  },
+  /**
+   * @description Get the PoS account information by PoW address
+   * @link https://doc.confluxnetwork.org/docs/core/build/json-rpc/pos_rpc#pos_getaccountbypowaddress
+   */
+  {
+    Method: 'pos_getAccountByPowAddress'
+    Parameters: [address: Address, blockNumber?: Quantity | undefined]
     ReturnType: RpcPoSAccount
   },
   /**
@@ -688,7 +699,9 @@ export type PublicRpcSchema = [
    */
   {
     Method: 'pos_getBlockByNumber'
-    Parameters: [blockNumber: Quantity | 'latest_committed' | 'latest_voted']
+    Parameters: [
+      blockNumber: Quantity | 'earliest' | 'latest_committed' | 'latest_voted',
+    ]
     ReturnType: RpcPoSBlock | null
   },
   /**
@@ -715,8 +728,11 @@ export type PublicRpcSchema = [
    */
   {
     Method: 'cfx_getEpochReceipts'
-    Parameters: [epoch: Quantity | EpochTag, includeTxReceipts?: boolean]
-    ReturnType: RpcTransactionReceipt[][]
+    Parameters: [
+      epoch: RpcEpochNumber | Exclude<EpochTag, 'latest_mined'>,
+      includeTxReceipts?: boolean,
+    ]
+    ReturnType: RpcTransactionReceipt[][] | null
   },
   /**
    * @description Get block traces by block hash
@@ -726,6 +742,15 @@ export type PublicRpcSchema = [
     Method: 'trace_block'
     Parameters: [blockHash: Hash]
     ReturnType: RpcTraceBlock | null
+  },
+  /**
+   * @description Get traces matching the provided filter
+   * @link https://doc.confluxnetwork.org/docs/core/build/json-rpc/trace_rpc#trace_filter
+   */
+  {
+    Method: 'trace_filter'
+    Parameters: [filter: ExactPartial<RpcTraceFilter>]
+    ReturnType: RpcLocalizedTrace[] | null
   },
   /**
    * @description Get transaction's trace by it's hash
@@ -747,7 +772,7 @@ export type PublicRpcSchema = [
    */
   {
     Method: 'cfx_getFeeBurnt'
-    Parameters?: undefined
+    Parameters?: [epoch?: Exclude<EpochTag, 'latest_mined'> | RpcEpochNumber]
     ReturnType: Quantity
   },
 ]

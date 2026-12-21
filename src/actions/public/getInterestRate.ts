@@ -9,9 +9,7 @@ export type GetInterestRateParameters =
       /**
        * @default 'latest_state'
        */
-      epochTag?:
-        | Exclude<EpochTag, 'latest_finalized' | 'latest_mined'>
-        | undefined
+      epochTag?: Exclude<EpochTag, 'latest_mined'> | undefined
       epochNumber?: never | undefined
     }
   | {
@@ -25,7 +23,8 @@ export async function getInterestRate<TChain extends Chain | undefined>(
   client: Client<Transport, TChain>,
   { epochNumber, epochTag = 'latest_state' }: GetInterestRateParameters = {},
 ): Promise<GetInterestRateReturnType> {
-  const _epochNumber = epochNumber ? numberToHex(epochNumber) : undefined
+  const _epochNumber =
+    typeof epochNumber !== 'undefined' ? numberToHex(epochNumber) : undefined
 
   const result = await client.request({
     method: 'cfx_getInterestRate',

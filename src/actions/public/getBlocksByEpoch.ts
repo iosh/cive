@@ -13,7 +13,7 @@ export type GetBlocksByEpochParameters = {} & (
     }
   | {
       epochNumber?: never | undefined
-      epochTag?: Exclude<EpochTag, 'latest_finalized'>
+      epochTag?: EpochTag | undefined
     }
 )
 
@@ -28,7 +28,8 @@ export async function getBlocksByEpoch<TChain extends Chain | undefined>(
   client: Client<Transport, TChain>,
   { epochNumber, epochTag = 'latest_state' }: GetBlocksByEpochParameters = {},
 ): Promise<GetBlocksByEpochReturnType> {
-  const _epochNumber = epochNumber ? numberToHex(epochNumber) : undefined
+  const _epochNumber =
+    typeof epochNumber !== 'undefined' ? numberToHex(epochNumber) : undefined
 
   const blockHashes = await client.request({
     method: 'cfx_getBlocksByEpoch',

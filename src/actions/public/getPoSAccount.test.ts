@@ -23,7 +23,7 @@ test('default', async () => {
       "blockNumber": 1n,
       "status": {
         "availableVotes": 0n,
-        "forceRetired": undefined,
+        "forceRetired": null,
         "forfeited": 0n,
         "inQueue": [],
         "locked": 0n,
@@ -47,7 +47,7 @@ test('with args block number', async () => {
       "blockNumber": 1n,
       "status": {
         "availableVotes": 0n,
-        "forceRetired": undefined,
+        "forceRetired": null,
         "forfeited": 0n,
         "inQueue": [],
         "locked": 0n,

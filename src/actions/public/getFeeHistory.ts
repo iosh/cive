@@ -16,9 +16,7 @@ export type GetFeeHistoryParameters = {
       /**
        * @default latest_state
        */
-      epochTag?:
-        | Exclude<EpochTag, 'latest_finalized' | 'latest_mined'>
-        | undefined
+      epochTag?: Exclude<EpochTag, 'latest_mined'> | undefined
     }
   | {
       epochNumber?: bigint | undefined
@@ -35,7 +33,8 @@ export async function getFeeHistory<chain extends Chain | undefined>(
     rewardPercentiles,
   }: GetFeeHistoryParameters,
 ): Promise<GetFeeHistoryReturnType> {
-  const epochNumberHex = epochNumber ? numberToHex(epochNumber) : undefined
+  const epochNumberHex =
+    typeof epochNumber !== 'undefined' ? numberToHex(epochNumber) : undefined
   const feeHistory = await client.request(
     {
       method: 'cfx_feeHistory',

@@ -1,42 +1,41 @@
-import type { Hash } from 'viem'
 import { numberToHex } from 'viem/utils'
-import type { Address } from '../../accounts/types.js'
 import type { Client } from '../../clients/createClient.js'
 import type { Transport } from '../../clients/transports/createTransport.js'
-import type { EpochNumber } from '../../types/block.js'
+import type { EpochNumber, EpochTag } from '../../types/block.js'
 import type { Chain } from '../../types/chain.js'
+import type { PoSRewards } from '../../types/pos.js'
+import { formatPosRewards } from '../../utils/formatters/pos.js'
 
-export type GetPoSRewardByEpochParameters = {
-  epochNumber: EpochNumber
-}
-
-export type GetPoSRewardByEpochReturnType =
+export type GetPoSRewardByEpochParameters =
   | {
-      accountRewards: {
-        posAddress: Address
-        powAddress: Address
-        reward: BigInt
-      }[]
-      powEpochHash: Hash
+      epochNumber?: EpochNumber | undefined
+      epochTag?: never | undefined
     }
-  | undefined
+  | {
+      epochNumber?: never | undefined
+      /**
+       * @default 'latest_state'
+       */
+      epochTag?: EpochTag | undefined
+    }
+
+export type GetPoSRewardByEpochReturnType = PoSRewards | undefined
 
 export async function getPoSRewardByEpoch<TChain extends Chain | undefined>(
   client: Client<Transport, TChain>,
-  { epochNumber }: GetPoSRewardByEpochParameters,
+  {
+    epochNumber,
+    epochTag = 'latest_state',
+  }: GetPoSRewardByEpochParameters = {},
 ): Promise<GetPoSRewardByEpochReturnType> {
+  const _epochNumber =
+    typeof epochNumber !== 'undefined' ? numberToHex(epochNumber) : undefined
   const result = await client.request({
     method: 'cfx_getPoSRewardByEpoch',
-    params: [numberToHex(epochNumber)],
+    params: [_epochNumber || epochTag],
   })
 
   if (result === null) return undefined
 
-  return {
-    ...result,
-    accountRewards: result.accountRewards.map((item) => ({
-      ...item,
-      reward: BigInt(item.reward),
-    })),
-  }
+  return formatPosRewards(result)
 }

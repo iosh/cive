@@ -6,7 +6,7 @@ import type { PoSCommittee } from '../../types/pos.js'
 import { formatPoSCommittee } from '../../utils/formatters/pos.js'
 
 export type GetPoSCommitteeParameters = {
-  blockNumber?: bigint
+  blockNumber?: bigint | undefined
 }
 
 export type GetPoSCommitteeReturnType = PoSCommittee
@@ -17,7 +17,8 @@ export async function getPoSCommittee<TChain extends Chain | undefined>(
 ): Promise<GetPoSCommitteeReturnType> {
   const result = await client.request({
     method: 'pos_getCommittee',
-    params: blockNumber ? [numberToHex(blockNumber)] : [],
+    params:
+      typeof blockNumber !== 'undefined' ? [numberToHex(blockNumber)] : [],
   })
   return formatPoSCommittee(result)
 }

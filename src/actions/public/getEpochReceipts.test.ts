@@ -15,11 +15,9 @@ afterAll(async () => {
 })
 
 test('default', async () => {
-  expect(await getEpochReceipts(client)).toMatchInlineSnapshot('[]')
+  expect(await getEpochReceipts(client)).toBeNull()
 
-  expect(
-    await getEpochReceipts(client, { epochNumber: 0n }),
-  ).toMatchInlineSnapshot('[]')
+  expect(await getEpochReceipts(client, { epochNumber: 0n })).toBeNull()
 
   const sourceAccount = getTestAccount(accounts[0])
   await sendTransaction(client, {
@@ -31,14 +29,14 @@ test('default', async () => {
     epochNumber: 1n,
   })
 
-  expect(resultWithoutReceipts.length).toBe(1)
-  expect(resultWithoutReceipts[0][0].epochNumber).toBe(1n)
-  expect(resultWithoutReceipts[0][0].space).toBe(undefined)
+  expect(resultWithoutReceipts?.length).toBe(1)
+  expect(resultWithoutReceipts?.[0][0].epochNumber).toBe(1n)
+  expect(resultWithoutReceipts?.[0][0].space).toBe(undefined)
   const resultWithReceipts = await getEpochReceipts(client, {
     epochNumber: 1n,
     includeTxReceipts: true,
   })
 
-  expect(resultWithReceipts.length).toBe(1)
-  expect(resultWithReceipts[0][0].space).toBe('native')
+  expect(resultWithReceipts?.length).toBe(1)
+  expect(resultWithReceipts?.[0][0].space).toBe('native')
 })

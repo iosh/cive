@@ -59,11 +59,11 @@ export type CreateContractEventFilterParameters<
         /**
          * @default latest_checkpoint
          */
-        fromEpoch?: EpochNumber | EpochTag
+        fromEpoch?: EpochNumber | Exclude<EpochTag, 'latest_mined'> | undefined
         /**
          * @default latest_state
          */
-        toEpoch?: EpochNumber | EpochTag
+        toEpoch?: EpochNumber | Exclude<EpochTag, 'latest_mined'> | undefined
 
         toBlock?: never | undefined
 
@@ -135,8 +135,10 @@ export async function createContractEventFilter<
     toEpoch = 'latest_state',
   } = parameters as CreateContractEventFilterParameters
 
-  const _fromEpoch = fromBlock ? undefined : fromEpoch
-  const _toEpoch = toBlock ? undefined : toEpoch
+  const hasBlockRange =
+    typeof fromBlock !== 'undefined' || typeof toBlock !== 'undefined'
+  const _fromEpoch = hasBlockRange ? undefined : fromEpoch
+  const _toEpoch = hasBlockRange ? undefined : toEpoch
   const getRequest = createFilterRequestScope(client, {
     method: 'cfx_newFilter',
   })

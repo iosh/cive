@@ -5,7 +5,7 @@ import type { EpochTag } from '../../types/block.js'
 import type { Chain } from '../../types/chain.js'
 
 export type GetEpochNumberParameters<TEpochTag extends EpochTag = EpochTag> = {
-  epochTag?: Exclude<TEpochTag, 'latest_confirmed'>
+  epochTag?: TEpochTag | undefined
   cacheTime?: number | undefined
 }
 

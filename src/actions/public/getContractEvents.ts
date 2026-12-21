@@ -53,15 +53,11 @@ export type GetContractEventsParameters<
       /**
        * @default latest_checkpoint
        */
-      fromEpoch?:
-        | EpochNumber
-        | Exclude<EpochTag, 'latest_finalized' | 'latest_mined'>
+      fromEpoch?: EpochNumber | Exclude<EpochTag, 'latest_mined'> | undefined
       /**
        * @default latest_state
        */
-      toEpoch?:
-        | EpochNumber
-        | Exclude<EpochTag, 'latest_finalized' | 'latest_mined'>
+      toEpoch?: EpochNumber | Exclude<EpochTag, 'latest_mined'> | undefined
 
       toBlock?: never | undefined
 
@@ -122,7 +118,9 @@ export async function getContractEvents<
     blockHashes,
     eventName,
     fromBlock,
+    fromEpoch,
     toBlock,
+    toEpoch,
     strict,
   } = parameters
   const event = eventName
@@ -142,7 +140,9 @@ export async function getContractEvents<
     event,
     events,
     fromBlock,
+    fromEpoch,
     toBlock,
+    toEpoch,
     strict,
   } as {} as GetLogsParameters) as unknown as GetContractEventsReturnType<
     abi,

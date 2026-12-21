@@ -39,8 +39,6 @@ export type GetLogsParameters<
 > = {
   /** Address or list of addresses from which logs originated */
   address?: Address | Address[] | undefined
-  fromBlock?: bigint | undefined
-  toBlock?: bigint | undefined
 } & (
   | {
       event: TAbiEvent
@@ -74,15 +72,11 @@ export type GetLogsParameters<
         /**
          * @default latest_checkpoint
          */
-        fromEpoch?:
-          | EpochNumber
-          | Exclude<EpochTag, 'latest_finalized' | 'latest_mined'>
+        fromEpoch?: EpochNumber | Exclude<EpochTag, 'latest_mined'> | undefined
         /**
          * @default latest_state
          */
-        toEpoch?:
-          | EpochNumber
-          | Exclude<EpochTag, 'latest_finalized' | 'latest_mined'>
+        toEpoch?: EpochNumber | Exclude<EpochTag, 'latest_mined'> | undefined
 
         toBlock?: never | undefined
 
@@ -174,8 +168,10 @@ export async function getLogs<
     if (event) topics = topics[0] as LogTopic[]
   }
 
-  const _fromEpoch = fromBlock ? undefined : fromEpoch
-  const _toEpoch = toBlock ? undefined : toEpoch
+  const hasBlockRange =
+    typeof fromBlock !== 'undefined' || typeof toBlock !== 'undefined'
+  const _fromEpoch = hasBlockRange ? undefined : fromEpoch
+  const _toEpoch = hasBlockRange ? undefined : toEpoch
 
   const params = blockHashes
     ? {

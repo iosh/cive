@@ -7,15 +7,13 @@ import type { TransactionReceipt } from '../../types/transaction.js'
 import { formatTransactionReceipts } from '../../utils/formatters/transactionReceipt.js'
 
 export type GetEpochReceiptsParameters = {
-  includeTxReceipts?: boolean
+  includeTxReceipts?: boolean | undefined
 } & (
   | {
       /**
        * @default 'latest_state'
        */
-      epochTag?:
-        | Exclude<EpochTag, 'latest_finalized' | 'latest_mined'>
-        | undefined
+      epochTag?: Exclude<EpochTag, 'latest_mined'> | undefined
       epochNumber?: never | undefined
     }
   | {
@@ -23,7 +21,7 @@ export type GetEpochReceiptsParameters = {
       epochNumber?: EpochNumber | undefined
     }
 )
-export type GetEpochReceiptsReturnType = TransactionReceipt[][]
+export type GetEpochReceiptsReturnType = TransactionReceipt[][] | null
 
 export async function getEpochReceipts<TChain extends Chain | undefined>(
   client: Client<Transport, TChain>,
@@ -33,11 +31,12 @@ export async function getEpochReceipts<TChain extends Chain | undefined>(
     epochTag = 'latest_state',
   }: GetEpochReceiptsParameters = {},
 ): Promise<GetEpochReceiptsReturnType> {
-  const _epochNumber = epochNumber ? numberToHex(epochNumber) : undefined
+  const _epochNumber =
+    typeof epochNumber !== 'undefined' ? numberToHex(epochNumber) : undefined
   const result = await client.request({
     method: 'cfx_getEpochReceipts',
     params: [_epochNumber || epochTag, includeTxReceipts],
   })
-  if (!result) return []
+  if (!result) return null
   return formatTransactionReceipts(result)
 }

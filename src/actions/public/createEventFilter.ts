@@ -40,11 +40,11 @@ export type CreateEventFilterParameters<
   /**
    * @default latest_checkpoint
    */
-  fromEpoch?: EpochNumber | EpochTag | undefined
+  fromEpoch?: EpochNumber | Exclude<EpochTag, 'latest_mined'> | undefined
   /**
-   * @default latest_checkpoint
+   * @default latest_state
    */
-  toEpoch?: EpochNumber | EpochTag | undefined
+  toEpoch?: EpochNumber | Exclude<EpochTag, 'latest_mined'> | undefined
 
   blockHashes?: Hash[] | undefined
 } & (MaybeExtractEventArgsFromAbi<
@@ -195,8 +195,6 @@ export async function createEventFilter<
       method: 'cfx_newFilter',
       params: [
         {
-          fromBlock: fromBlock_,
-          toBlock: toBlock_,
           blockHashes,
           address,
           ...(topics.length ? { topics } : {}),
@@ -204,10 +202,18 @@ export async function createEventFilter<
       ],
     })
   } else {
-    const fromEpoch_ =
-      typeof fromEpoch === 'bigint' ? numberToHex(fromEpoch) : fromEpoch
-    const toEpoch_ =
-      typeof toEpoch === 'bigint' ? numberToHex(toEpoch) : toEpoch
+    const hasBlockRange =
+      typeof fromBlock !== 'undefined' || typeof toBlock !== 'undefined'
+    const fromEpoch_ = hasBlockRange
+      ? undefined
+      : typeof fromEpoch === 'bigint'
+        ? numberToHex(fromEpoch)
+        : fromEpoch
+    const toEpoch_ = hasBlockRange
+      ? undefined
+      : typeof toEpoch === 'bigint'
+        ? numberToHex(toEpoch)
+        : toEpoch
 
     id = await client.request({
       method: 'cfx_newFilter',

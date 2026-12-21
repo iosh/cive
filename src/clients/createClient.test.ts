@@ -546,6 +546,7 @@ describe('extends', () => {
         "getNextNonce": [Function],
         "getParamsFromVote": [Function],
         "getPoSAccount": [Function],
+        "getPoSAccountByPowAddress": [Function],
         "getPoSBlock": [Function],
         "getPoSCommittee": [Function],
         "getPoSEconomics": [Function],
@@ -563,6 +564,7 @@ describe('extends', () => {
         "getTransaction": [Function],
         "getTransactionReceipt": [Function],
         "getTxPoolNextNonce": [Function],
+        "getTxPoolStatus": [Function],
         "getVoteList": [Function],
         "key": "base",
         "multicall": [Function],
@@ -573,6 +575,7 @@ describe('extends', () => {
         "sendRawTransaction": [Function],
         "simulateContract": [Function],
         "traceBlock": [Function],
+        "traceFilter": [Function],
         "traceTransaction": [Function],
         "transport": {
           "fetchOptions": undefined,

@@ -20,8 +20,8 @@ export async function getAccountPendingTransactions<
   client: Client<Transport, TChain>,
   { address: account, nonce, limit }: GetAccountPendingTransactionsParameters,
 ): Promise<GetAccountPendingTransactionsReturnType> {
-  const _nonce = nonce ? numberToHex(nonce) : undefined
-  const _limit = limit ? numberToHex(limit) : undefined
+  const _nonce = typeof nonce !== 'undefined' ? numberToHex(nonce) : undefined
+  const _limit = typeof limit !== 'undefined' ? numberToHex(limit) : undefined
   const result = await client.request({
     method: 'cfx_getAccountPendingTransactions',
     params: [account, _nonce, _limit],

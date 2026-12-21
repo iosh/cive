@@ -11,6 +11,7 @@ import type {
   Signature,
 } from '../../types/misc.js'
 import type { Prettify } from '../../types/utils.js'
+import { getAction } from '../../utils/getAction.js'
 import { type HashMessageErrorType, hashMessage } from '../../utils/index.js'
 import {
   type VerifyHashErrorType,
@@ -25,9 +26,7 @@ export type VerifyMessageParameters = Prettify<
           /**
            * @default 'latest_state'
            */
-          epochTag?:
-            | Exclude<EpochTag, 'latest_finalized' | 'latest_mined'>
-            | undefined
+          epochTag?: Exclude<EpochTag, 'latest_mined'> | undefined
           epochNumber?: never | undefined
         }
       | {
@@ -60,7 +59,11 @@ export async function verifyMessage<chain extends Chain | undefined>(
   }: VerifyMessageParameters,
 ): Promise<VerifyMessageReturnType> {
   const hash = hashMessage(message)
-  return verifyHash(client, {
+  return getAction(
+    client,
+    verifyHash,
+    'verifyHash',
+  )({
     address,
     factory: factory!,
     factoryData: factoryData!,

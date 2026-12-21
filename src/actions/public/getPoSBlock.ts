@@ -10,19 +10,19 @@ import { formatPoSBlock } from '../../utils/formatters/pos.js'
 
 export type GetPoSBlockParameters =
   | {
-      blockHash?: Hash
+      blockHash?: Hash | undefined
       blockTag?: never | undefined
       blockNumber?: never | undefined
     }
   | {
       blockHash?: never | undefined
-      blockTag?: 'latest_committed' | 'latest_voted'
+      blockTag?: 'earliest' | 'latest_committed' | 'latest_voted' | undefined
       blockNumber?: never | undefined
     }
   | {
       blockHash?: never | undefined
       blockTag?: never | undefined
-      blockNumber?: bigint
+      blockNumber?: bigint | undefined
     }
 
 export type GetPosBlockReturnType = PoSBlock
@@ -35,7 +35,7 @@ export async function getPoSBlock<TChain extends Chain | undefined>(
     blockTag = 'latest_voted',
   }: GetPoSBlockParameters = {},
 ): Promise<GetPosBlockReturnType> {
-  let block: RpcPoSBlock | undefined
+  let block: RpcPoSBlock | null = null
 
   if (blockHash) {
     block = await client.request({
@@ -43,10 +43,11 @@ export async function getPoSBlock<TChain extends Chain | undefined>(
       params: [blockHash],
     })
   } else {
-    const _blockNumber = blockNumber ? numberToHex(blockNumber) : undefined
+    const _blockNumber =
+      typeof blockNumber !== 'undefined' ? numberToHex(blockNumber) : undefined
     block = await client.request({
       method: 'pos_getBlockByNumber',
-      params: [_blockNumber ? _blockNumber : blockTag],
+      params: [_blockNumber || blockTag],
     })
   }
   if (!block) {

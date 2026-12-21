@@ -14,9 +14,7 @@ export type GetDepositListParameters = {
       /**
        * @default 'latest_state'
        */
-      epochTag?:
-        | Exclude<EpochTag, 'latest_finalized' | 'latest_mined'>
-        | undefined
+      epochTag?: Exclude<EpochTag, 'latest_mined'> | undefined
       epochNumber?: never | undefined
     }
   | {
@@ -31,7 +29,8 @@ export async function getDepositList<TChain extends Chain | undefined>(
   client: Client<Transport, TChain>,
   { address, epochNumber, epochTag = 'latest_state' }: GetDepositListParameters,
 ): Promise<GetDepositListReturnType> {
-  const _epochNumber = epochNumber ? numberToHex(epochNumber) : undefined
+  const _epochNumber =
+    typeof epochNumber !== 'undefined' ? numberToHex(epochNumber) : undefined
   const result = await client.request({
     method: 'cfx_getDepositList',
     params: [address, _epochNumber || epochTag],

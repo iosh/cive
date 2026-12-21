@@ -14,9 +14,7 @@ import {
 
 export type GetBlockParameters<
   TIncludeTransactions extends boolean = false,
-  TEpochTag extends
-    | Exclude<EpochTag, 'latest_finalized'>
-    | undefined = undefined,
+  TEpochTag extends EpochTag | undefined = undefined,
 > = {
   includeTransactions?: TIncludeTransactions | undefined
 } & (
@@ -28,7 +26,7 @@ export type GetBlockParameters<
     }
   | {
       blockHash?: never | undefined
-      blockNumber?: bigint
+      blockNumber?: bigint | undefined
       epochNumber?: never | undefined
       epochTag?: never | undefined
     }
@@ -46,7 +44,7 @@ export type GetBlockParameters<
        * the epoch tag string
        * @default "latest_state"
        */
-      epochTag?: TEpochTag | Exclude<EpochTag, 'latest_finalized'> | undefined
+      epochTag?: TEpochTag | EpochTag | undefined
     }
 )
 export type GetBlockReturnType<
@@ -59,9 +57,7 @@ export async function getBlock<
   TChain extends Chain | undefined,
   TAccount extends Account | undefined,
   TIncludeTransactions extends boolean = false,
-  TEpochTag extends
-    | Exclude<EpochTag, 'latest_finalized'>
-    | undefined = undefined,
+  TEpochTag extends EpochTag | undefined = undefined,
 >(
   client: Client<Transport, TChain, TAccount>,
   {
@@ -72,7 +68,8 @@ export async function getBlock<
     includeTransactions,
   }: GetBlockParameters<TIncludeTransactions, TEpochTag> = {},
 ): Promise<GetBlockReturnType<TChain, TIncludeTransactions, TEpochTag>> {
-  const _blockNumber = blockNumber ? numberToHex(blockNumber) : undefined
+  const _blockNumber =
+    typeof blockNumber !== 'undefined' ? numberToHex(blockNumber) : undefined
   const _epochTag = epochTag ?? 'latest_state'
   const _includeTransactions = includeTransactions ?? false
 
@@ -97,7 +94,8 @@ export async function getBlock<
       params: [epochNumberHex || _epochTag, _includeTransactions],
     })
   }
-  if (!block) throw new BlockNotFoundError({ blockHash, epochNumber })
+  if (!block)
+    throw new BlockNotFoundError({ blockHash, blockNumber, epochNumber })
 
   const format = client.chain?.formatters?.block?.format || formatBlock
   return format(block)

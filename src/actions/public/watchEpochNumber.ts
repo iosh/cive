@@ -71,8 +71,8 @@ export function watchEpochNumber<
     !epochTag || epochTag === 'latest_mined' || epochTag === 'latest_state'
 
   const enablePolling = (() => {
-    if (typeof poll_ !== 'undefined') return poll_
     if (!supportsEpochSubscription) return true
+    if (typeof poll_ !== 'undefined') return poll_
     if (client.transport.type === 'webSocket') return false
     if (
       client.transport.type === 'fallback' &&

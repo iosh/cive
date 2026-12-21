@@ -149,6 +149,7 @@ import {
   getEpochReceipts,
 } from '../../actions/public/getEpochReceipts.js'
 import {
+  type GetFeeBurntParameters,
   type GetFeeBurntReturnType,
   getFeeBurnt,
 } from '../../actions/public/getFeeBurnt.js'
@@ -196,6 +197,11 @@ import {
   type GetPoSAccountReturnType,
   getPoSAccount,
 } from '../../actions/public/getPoSAccount.js'
+import {
+  type GetPoSAccountByPowAddressParameters,
+  type GetPoSAccountByPowAddressReturnType,
+  getPoSAccountByPowAddress,
+} from '../../actions/public/getPoSAccountByPowAddress.js'
 import {
   type GetPoSBlockParameters,
   type GetPosBlockReturnType,
@@ -260,6 +266,7 @@ import {
   type GetStorageRootReturnType,
 } from '../../actions/public/getStorageRoot.js'
 import {
+  type GetSupplyInfoParameters,
   type GetSupplyInfoReturnType,
   getSupplyInfo,
 } from '../../actions/public/getSupplyInfo.js'
@@ -278,6 +285,10 @@ import {
   type GetTxPoolNextNonceReturnType,
   getTxPoolNextNonce,
 } from '../../actions/public/getTxPoolNextNonce.js'
+import {
+  type GetTxPoolStatusReturnType,
+  getTxPoolStatus,
+} from '../../actions/public/getTxPoolStatus.js'
 import {
   type GetVoteListParameters,
   type GetVoteListReturnType,
@@ -303,6 +314,11 @@ import {
   type TraceBlockReturnType,
   traceBlock,
 } from '../../actions/public/traceBlock.js'
+import {
+  type TraceFilterParameters,
+  type TraceFilterReturnType,
+  traceFilter,
+} from '../../actions/public/traceFilter.js'
 import {
   type TraceTransactionParameters,
   type TraceTransactionReturnType,
@@ -384,12 +400,7 @@ export type PublicActions<
    */
   getBlock: <
     TIncludeTransactions extends boolean = false,
-    TEpochTag extends
-      | 'latest_mined'
-      | 'latest_state'
-      | 'latest_confirmed'
-      | 'latest_checkpoint'
-      | 'earliest' = 'latest_state',
+    TEpochTag extends EpochTag = 'latest_state',
   >(
     args?: GetBlockParameters<TIncludeTransactions, TEpochTag>,
   ) => Promise<GetBlockReturnType<TChain, TIncludeTransactions, TEpochTag>>
@@ -692,9 +703,12 @@ export type PublicActions<
   /**
    * Returns summary supply info of the entire chain.
    * - JSON-RPC Method: [`cfx_getSupplyInfo`](https://doc.confluxnetwork.org/docs/core/build/json-rpc/cfx-namespace#cfx_getsupplyinfo)
+   * @param args - {@link GetSupplyInfoParameters}
    * @returns - {@link GetSupplyInfoReturnType}
    */
-  getSupplyInfo: () => Promise<GetSupplyInfoReturnType>
+  getSupplyInfo: (
+    args?: GetSupplyInfoParameters,
+  ) => Promise<GetSupplyInfoReturnType>
 
   /**
    * Returns transaction pool pending info of one account
@@ -733,7 +747,7 @@ export type PublicActions<
    * @returns - {@link GetPoSRewardByEpochReturnType}
    */
   getPoSRewardByEpoch: (
-    args: GetPoSRewardByEpochParameters,
+    args?: GetPoSRewardByEpochParameters,
   ) => Promise<GetPoSRewardByEpochReturnType>
 
   /**
@@ -854,6 +868,12 @@ export type PublicActions<
     args: GetTxPoolNextNonceParameters,
   ) => Promise<GetTxPoolNextNonceReturnType>
   /**
+   * Return the transaction pool status.
+   * - JSON-RPC Method: [`txpool_status`](https://doc.confluxnetwork.org/docs/core/build/json-rpc/txpool_rpc#txpool_status)
+   * @returns - {@link GetTxPoolStatusReturnType}
+   */
+  getTxPoolStatus: () => Promise<GetTxPoolStatusReturnType>
+  /**
    * Returns the current status of the PoS chain
    * - JSON-RPC Method: [`pos_getStatus`](https://doc.confluxnetwork.org/docs/core/build/json-rpc/pos_rpc#pos_getstatus)
    * @returns  - {@link GetPoSStatusReturnType}
@@ -868,6 +888,15 @@ export type PublicActions<
   getPoSAccount: (
     args: GetPoSAccountParameters,
   ) => Promise<GetPoSAccountReturnType>
+  /**
+   * Get the PoS account information by PoW address
+   * - JSON-RPC Method: [`pos_getAccountByPowAddress`](https://doc.confluxnetwork.org/docs/core/build/json-rpc/pos_rpc#pos_getaccountbypowaddress)
+   * @param args - {@link GetPoSAccountByPowAddressParameters}
+   * @returns - {@link GetPoSAccountByPowAddressReturnType}
+   */
+  getPoSAccountByPowAddress: (
+    args: GetPoSAccountByPowAddressParameters,
+  ) => Promise<GetPoSAccountByPowAddressReturnType>
   /**
    * Get the current PoS committee information in default. It is also able to get the committee information for a block in history by specifying the blockNumber.Parameters
    * - JSON-RPC Method: [`pos_getCommittee`](https://doc.confluxnetwork.org/docs/core/build/json-rpc/pos_rpc#pos_getcommittee)
@@ -926,6 +955,14 @@ export type PublicActions<
   traceBlock: (args: TraceBlockParameters) => Promise<TraceBlockReturnType>
 
   /**
+   * Get traces matching the provided filter
+   * - JSON-RPC Method: [`trace_filter`](https://doc.confluxnetwork.org/docs/core/build/json-rpc/trace_rpc#trace_filter)
+   * @param args - {@link TraceFilterParameters}
+   * @returns - {@link TraceFilterReturnType}
+   */
+  traceFilter: (args?: TraceFilterParameters) => Promise<TraceFilterReturnType>
+
+  /**
    * Get transaction's trace by it's hash
    * - JSON-RPC Method: [`trace_transaction`](https://doc.confluxnetwork.org/docs/core/build/json-rpc/trace_rpc#trace_transaction)
    * @param args - {@link TraceTransactionParameters}
@@ -953,9 +990,10 @@ export type PublicActions<
   /**
    * Get the total burnt tx gas fee by 1559. Added in Conflux-Rust v2.4.0.
    * - JSON-RPC Method: [`cfx_getFeeBurnt`](https://doc.confluxnetwork.org/docs/core/build/json-rpc/cfx-namespace#cfx_getfeeburnt)
+   * @param args - {@link GetFeeBurntParameters}
    * @returns - {@link GetFeeBurntReturnType}
    */
-  getFeeBurnt: () => Promise<GetFeeBurntReturnType>
+  getFeeBurnt: (args?: GetFeeBurntParameters) => Promise<GetFeeBurntReturnType>
   /**
    *
    * @param args - {@link CreateContractEventFilterParameters}
@@ -1157,7 +1195,7 @@ export function publicActions<
       getBlockByHashWithPivotAssumption(client, args),
     getDepositList: (args) => getDepositList(client, args),
     getVoteList: (args) => getVoteList(client, args),
-    getSupplyInfo: () => getSupplyInfo(client),
+    getSupplyInfo: (args) => getSupplyInfo(client, args),
     getAccountPendingInfo: (args) => getAccountPendingInfo(client, args),
     getAccountPendingTransactions: (args) =>
       getAccountPendingTransactions(client, args),
@@ -1173,8 +1211,11 @@ export function publicActions<
     uninstallFilter: (args) => uninstallFilter(client, args),
     getCollateralInfo: (args) => getCollateralInfo(client, args),
     getTxPoolNextNonce: (args) => getTxPoolNextNonce(client, args),
+    getTxPoolStatus: () => getTxPoolStatus(client),
     getPoSStatus: () => getPoSStatus(client),
     getPoSAccount: (args) => getPoSAccount(client, args),
+    getPoSAccountByPowAddress: (args) =>
+      getPoSAccountByPowAddress(client, args),
     getPoSCommittee: (args) => getPoSCommittee(client, args),
     getPoSBlock: (args) => getPoSBlock(client, args),
     getPoSRewards: (args) => getPoSRewards(client, args),
@@ -1182,10 +1223,11 @@ export function publicActions<
       getPoSTransactionByNumber(client, args),
     getEpochReceipts: (args) => getEpochReceipts(client, args),
     traceBlock: (args) => traceBlock(client, args),
+    traceFilter: (args) => traceFilter(client, args),
     traceTransaction: (args) => traceTransaction(client, args),
     getChainId: () => getChainId(client),
     sendRawTransaction: (args) => sendRawTransaction(client, args),
-    getFeeBurnt: () => getFeeBurnt(client),
+    getFeeBurnt: (args) => getFeeBurnt(client, args),
     createContractEventFilter: (args) =>
       createContractEventFilter(client, args),
     readContract: (args) => readContract(client, args),

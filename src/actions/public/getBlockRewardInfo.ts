@@ -3,14 +3,14 @@ import type { RequestErrorType } from 'viem/utils'
 import type { Client } from '../../clients/createClient.js'
 import type { Transport } from '../../clients/transports/createTransport.js'
 import type { ErrorType } from '../../errors/utils.js'
-import type { EpochNumber } from '../../types/block.js'
+import type { EpochNumber, EpochTag } from '../../types/block.js'
 import type { Chain } from '../../types/chain.js'
 import type { Reward } from '../../types/reward.js'
 import { formatReward } from '../../utils/formatters/reward.js'
 
 export type GetBlockRewardInfoParameters =
   | {
-      epochTag?: 'latest_checkpoint' | undefined
+      epochTag?: Exclude<EpochTag, 'latest_mined' | 'latest_state'> | undefined
       epochNumber?: never | undefined
     }
   | {
@@ -28,7 +28,8 @@ export async function getBlockRewardInfo<TChain extends Chain | undefined>(
     epochTag = 'latest_checkpoint',
   }: GetBlockRewardInfoParameters = {},
 ): Promise<GetBlockRewardInfoReturnType> {
-  const _epochNumber = epochNumber ? numberToHex(epochNumber) : undefined
+  const _epochNumber =
+    typeof epochNumber !== 'undefined' ? numberToHex(epochNumber) : undefined
 
   const result = await client.request({
     method: 'cfx_getBlockRewardInfo',

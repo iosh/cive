@@ -16,8 +16,10 @@ export class BlockNotFoundError extends BaseError {
   }) {
     let identifier = 'Block'
     if (blockHash) identifier = `Block at hash "${blockHash}"`
-    if (epochNumber || blockNumber)
-      identifier = `Epoch at number "${epochNumber || blockNumber}"`
+    if (typeof blockNumber !== 'undefined')
+      identifier = `Block at number "${blockNumber}"`
+    if (typeof epochNumber !== 'undefined')
+      identifier = `Epoch at number "${epochNumber}"`
     super(`${identifier} could not be found.`)
   }
 }

@@ -24,7 +24,7 @@ export function getChainContractAddress({
     })
 
   if (
-    epochNumber &&
+    typeof epochNumber !== 'undefined' &&
     contract.epochCreated &&
     contract.epochCreated > epochNumber
   )

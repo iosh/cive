@@ -10,17 +10,16 @@ import type { Chain } from '../../types/chain.js'
 export type GetNextNonceParameters = {
   address: Address
   /**
-   * @default true
+   * Whether to query `txpool_nextNonce` first.
+   * Defaults to `true` when neither `epochNumber` nor `epochTag` is provided, and `false` otherwise.
    */
-  tryTxPool?: boolean
+  tryTxPool?: boolean | undefined
 } & (
   | {
       /**
        * @default 'latest_state'
        */
-      epochTag?:
-        | Exclude<EpochTag, 'latest_finalized' | 'latest_mined'>
-        | undefined
+      epochTag?: Exclude<EpochTag, 'latest_mined'> | undefined
       epochNumber?: never | undefined
     }
   | {
@@ -38,24 +37,25 @@ export type GetNextNonceErrorType =
 
 export async function getNextNonce<TChain extends Chain | undefined>(
   client: Client<Transport, TChain>,
-  {
-    address,
-    epochNumber,
-    tryTxPool = true,
-    epochTag = 'latest_state',
-  }: GetNextNonceParameters,
+  { address, epochNumber, tryTxPool, epochTag }: GetNextNonceParameters,
 ): Promise<GetNextNonceReturnType> {
   const defaultFn = async () => {
-    const _epochNumber = epochNumber ? numberToHex(epochNumber) : undefined
+    const _epochNumber =
+      typeof epochNumber !== 'undefined' ? numberToHex(epochNumber) : undefined
     const nonce = await client.request({
       method: 'cfx_getNextNonce',
-      params: [address, _epochNumber || epochTag],
+      params: [address, _epochNumber || epochTag || 'latest_state'],
     })
     return Number(nonce)
   }
 
+  const shouldTryTxPool =
+    typeof tryTxPool !== 'undefined'
+      ? tryTxPool
+      : typeof epochNumber === 'undefined' && typeof epochTag === 'undefined'
+
   try {
-    if (tryTxPool) {
+    if (shouldTryTxPool) {
       const nonce = await client.request({
         method: 'txpool_nextNonce',
         params: [address],

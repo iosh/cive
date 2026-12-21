@@ -7,6 +7,7 @@ import type { EpochNumber, EpochTag } from '../../types/block.js'
 import type { Chain } from '../../types/chain.js'
 import type { ByteArray, Hex, Signature } from '../../types/misc.js'
 import type { TypedDataDefinition } from '../../types/typedData.js'
+import { getAction } from '../../utils/getAction.js'
 import {
   type HashTypedDataErrorType,
   hashTypedData,
@@ -26,9 +27,7 @@ export type VerifyTypedDataParameters<
         /**
          * @default 'latest_state'
          */
-        epochTag?:
-          | Exclude<EpochTag, 'latest_finalized' | 'latest_mined'>
-          | undefined
+        epochTag?: Exclude<EpochTag, 'latest_mined'> | undefined
         epochNumber?: never | undefined
       }
     | {
@@ -69,7 +68,11 @@ export async function verifyTypedData<
     ...callRequest
   } = parameters as VerifyTypedDataParameters
   const hash = hashTypedData({ message, primaryType, types, domain })
-  return verifyHash(client, {
+  return getAction(
+    client,
+    verifyHash,
+    'verifyHash',
+  )({
     address,
     factory: factory!,
     factoryData: factoryData!,

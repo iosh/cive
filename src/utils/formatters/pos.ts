@@ -23,7 +23,10 @@ export function formatPoSStatus(status: ExactPartial<RpcPoSStatus>): PoSStatus {
     latestCommitted: status.latestCommitted
       ? BigInt(status.latestCommitted)
       : undefined,
-    latestVoted: status.latestVoted ? BigInt(status.latestVoted) : undefined,
+    latestVoted: status.latestVoted ? BigInt(status.latestVoted) : null,
+    latestTxNumber: status.latestTxNumber
+      ? BigInt(status.latestTxNumber)
+      : undefined,
     pivotDecision: status.pivotDecision
       ? {
           height: status.pivotDecision.height
@@ -52,9 +55,7 @@ export function formatPoSAccount(
         ? BigInt(status.availableVotes)
         : undefined,
       forfeited: status?.forfeited ? BigInt(status.forfeited) : undefined,
-      forceRetired: status?.forceRetired
-        ? BigInt(status.forceRetired)
-        : undefined,
+      forceRetired: status?.forceRetired ? BigInt(status.forceRetired) : null,
       inQueue: status?.inQueue
         ? status.inQueue.map((inQueue) => ({
             endBlockNumber: inQueue?.endBlockNumber
@@ -131,12 +132,16 @@ export function formatPoSBlock(block: ExactPartial<RpcPoSBlock>): PoSBlock {
   const result = {
     ...block,
     epoch: block.epoch ? BigInt(block.epoch) : undefined,
-    hight: block.hight ? BigInt(block.hight) : undefined,
+    height: block.height ? BigInt(block.height) : undefined,
     lastTxNumber: block?.lastTxNumber ? BigInt(block.lastTxNumber) : undefined,
-    pivotDecision: {
-      ...pivotDecision,
-      height: pivotDecision?.height ? BigInt(pivotDecision.height) : undefined,
-    },
+    pivotDecision: pivotDecision
+      ? {
+          ...pivotDecision,
+          height: pivotDecision.height
+            ? BigInt(pivotDecision.height)
+            : undefined,
+        }
+      : null,
     round: block?.round ? BigInt(block.round) : undefined,
     signatures: block?.signatures
       ? block.signatures.map((signature) => ({

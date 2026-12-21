@@ -498,6 +498,7 @@ export {
   getEpochReceipts,
 } from './actions/public/getEpochReceipts.js'
 export {
+  type GetFeeBurntParameters,
   type GetFeeBurntReturnType,
   getFeeBurnt,
 } from './actions/public/getFeeBurnt.js'
@@ -549,6 +550,11 @@ export {
   type GetPoSAccountReturnType,
   getPoSAccount,
 } from './actions/public/getPoSAccount.js'
+export {
+  type GetPoSAccountByPowAddressParameters,
+  type GetPoSAccountByPowAddressReturnType,
+  getPoSAccountByPowAddress,
+} from './actions/public/getPoSAccountByPowAddress.js'
 export {
   type GetPoSBlockParameters,
   type GetPosBlockReturnType,
@@ -617,6 +623,7 @@ export {
   GetStorageRoot,
 } from './actions/public/getStorageRoot.js'
 export {
+  type GetSupplyInfoParameters,
   type GetSupplyInfoReturnType,
   getSupplyInfo,
 } from './actions/public/getSupplyInfo.js'
@@ -640,6 +647,10 @@ export {
   getTxPoolNextNonce,
 } from './actions/public/getTxPoolNextNonce.js'
 export {
+  type GetTxPoolStatusReturnType,
+  getTxPoolStatus,
+} from './actions/public/getTxPoolStatus.js'
+export {
   type GetVoteListParameters,
   type GetVoteListReturnType,
   getVoteList,
@@ -661,6 +672,11 @@ export {
   type TraceBlockReturnType,
   traceBlock,
 } from './actions/public/traceBlock.js'
+export {
+  type TraceFilterParameters,
+  type TraceFilterReturnType,
+  traceFilter,
+} from './actions/public/traceFilter.js'
 export {
   type TraceTransactionParameters,
   type TraceTransactionReturnType,

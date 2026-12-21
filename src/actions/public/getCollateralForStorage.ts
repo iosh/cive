@@ -14,9 +14,7 @@ export type GetCollateralForStorageParameters = {
       /**
        * @default 'latest_state'
        */
-      epochTag?:
-        | Exclude<EpochTag, 'latest_finalized' | 'latest_mined'>
-        | undefined
+      epochTag?: Exclude<EpochTag, 'latest_mined'> | undefined
       epochNumber?: never | undefined
     }
   | {
@@ -40,7 +38,8 @@ export async function getCollateralForStorage<TChain extends Chain | undefined>(
     epochTag = 'latest_state',
   }: GetCollateralForStorageParameters,
 ): Promise<GetCollateralForStorageReturnType> {
-  const _epochNumber = epochNumber ? numberToHex(epochNumber) : undefined
+  const _epochNumber =
+    typeof epochNumber !== 'undefined' ? numberToHex(epochNumber) : undefined
 
   const collateralForStorage = await client.request({
     method: 'cfx_getCollateralForStorage',

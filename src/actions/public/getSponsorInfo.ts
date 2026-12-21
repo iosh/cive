@@ -16,9 +16,7 @@ export type GetSponsorInfoParameters = {
       /**
        * @default 'latest_state'
        */
-      epochTag?:
-        | Exclude<EpochTag, 'latest_finalized' | 'latest_mined'>
-        | undefined
+      epochTag?: Exclude<EpochTag, 'latest_mined'> | undefined
       epochNumber?: never | undefined
     }
   | {
@@ -37,7 +35,8 @@ export async function GetSponsorInfo<TChain extends Chain | undefined>(
   client: Client<Transport, TChain>,
   { address, epochNumber, epochTag = 'latest_state' }: GetSponsorInfoParameters,
 ): Promise<GetSponsorInfoReturnType> {
-  const _epochNumber = epochNumber ? numberToHex(epochNumber) : undefined
+  const _epochNumber =
+    typeof epochNumber !== 'undefined' ? numberToHex(epochNumber) : undefined
   const data = await client.request({
     method: 'cfx_getSponsorInfo',
     params: [address, _epochNumber || epochTag],

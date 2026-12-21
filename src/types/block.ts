@@ -32,6 +32,11 @@ export type Block<
   deferredReceiptsRoot: Hash
 
   /**
+   * the Merkle root of the state after deferred execution at the block's epoch (assuming it is the pivot block).
+   */
+  deferredStateRoot: Hash
+
+  /**
    * the PoW difficulty of this block.
    */
   difficulty: TQuantity

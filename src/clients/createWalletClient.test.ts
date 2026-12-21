@@ -409,6 +409,7 @@ describe('args: transport', () => {
         "getParamsFromVote": [Function],
         "getPermissions": [Function],
         "getPoSAccount": [Function],
+        "getPoSAccountByPowAddress": [Function],
         "getPoSBlock": [Function],
         "getPoSCommittee": [Function],
         "getPoSEconomics": [Function],
@@ -426,6 +427,7 @@ describe('args: transport', () => {
         "getTransaction": [Function],
         "getTransactionReceipt": [Function],
         "getTxPoolNextNonce": [Function],
+        "getTxPoolStatus": [Function],
         "getVoteList": [Function],
         "key": "wallet",
         "lockLocalNodeAccount": [Function],
@@ -446,6 +448,7 @@ describe('args: transport', () => {
         "simulateContract": [Function],
         "switchChain": [Function],
         "traceBlock": [Function],
+        "traceFilter": [Function],
         "traceTransaction": [Function],
         "transport": {
           "fetchOptions": undefined,

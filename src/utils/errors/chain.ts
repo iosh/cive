@@ -21,7 +21,7 @@ export class ChainDoesNotSupportContract extends BaseError {
       {
         metaMessages: [
           'This could be due to any of the following:',
-          ...(epochNumber &&
+          ...(typeof epochNumber !== 'undefined' &&
           contract.blockCreated &&
           contract.blockCreated > epochNumber
             ? [

@@ -8,7 +8,7 @@ import { formatPoSAccount } from '../../utils/formatters/pos.js'
 
 export type GetPoSAccountParameters = {
   address: HexAddress
-  blockNumber?: bigint
+  blockNumber?: bigint | undefined
 }
 
 export type GetPoSAccountReturnType = PoSAccount
@@ -17,10 +17,12 @@ export async function getPoSAccount<TChain extends Chain | undefined>(
   client: Client<Transport, TChain>,
   { address, blockNumber }: GetPoSAccountParameters,
 ): Promise<GetPoSAccountReturnType> {
-  const _blockNumber = blockNumber ? numberToHex(blockNumber) : undefined
+  const _blockNumber =
+    typeof blockNumber !== 'undefined' ? numberToHex(blockNumber) : undefined
   const result = await client.request({
     method: 'pos_getAccount',
-    params: [address, _blockNumber],
+    params:
+      typeof _blockNumber !== 'undefined' ? [address, _blockNumber] : [address],
   })
   return formatPoSAccount(result)
 }

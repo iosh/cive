@@ -14,9 +14,7 @@ export type GetBalanceParameters = {
       /**
        * @default 'latest_state'
        */
-      epochTag?:
-        | Exclude<EpochTag, 'latest_finalized' | 'latest_mined'>
-        | undefined
+      epochTag?: Exclude<EpochTag, 'latest_mined'> | undefined
       epochNumber?: never | undefined
     }
   | {
@@ -36,7 +34,8 @@ export async function getBalance<TChain extends Chain | undefined>(
   client: Client<Transport, TChain>,
   { address, epochNumber, epochTag = 'latest_state' }: GetBalanceParameters,
 ): Promise<GetBalanceReturnType> {
-  const _epochNumber = epochNumber ? numberToHex(epochNumber) : undefined
+  const _epochNumber =
+    typeof epochNumber !== 'undefined' ? numberToHex(epochNumber) : undefined
 
   const balance = await client.request({
     method: 'cfx_getBalance',
