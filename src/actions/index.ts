@@ -376,6 +376,12 @@ export {
   traceBlock,
 } from './public/traceBlock.js'
 export {
+  type TraceEpochErrorType,
+  type TraceEpochParameters,
+  type TraceEpochReturnType,
+  traceEpoch,
+} from './public/traceEpoch.js'
+export {
   type TraceFilterParameters,
   type TraceFilterReturnType,
   traceFilter,

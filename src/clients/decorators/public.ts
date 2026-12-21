@@ -315,6 +315,11 @@ import {
   traceBlock,
 } from '../../actions/public/traceBlock.js'
 import {
+  type TraceEpochParameters,
+  type TraceEpochReturnType,
+  traceEpoch,
+} from '../../actions/public/traceEpoch.js'
+import {
   type TraceFilterParameters,
   type TraceFilterReturnType,
   traceFilter,
@@ -955,6 +960,14 @@ export type PublicActions<
   traceBlock: (args: TraceBlockParameters) => Promise<TraceBlockReturnType>
 
   /**
+   * Get all traces in an epoch across both spaces
+   * - JSON-RPC Method: [`trace_epoch`](https://doc.confluxnetwork.org/docs/core/build/json-rpc/trace_rpc#trace_epoch)
+   * @param args - {@link TraceEpochParameters}
+   * @returns - {@link TraceEpochReturnType}
+   */
+  traceEpoch: (args?: TraceEpochParameters) => Promise<TraceEpochReturnType>
+
+  /**
    * Get traces matching the provided filter
    * - JSON-RPC Method: [`trace_filter`](https://doc.confluxnetwork.org/docs/core/build/json-rpc/trace_rpc#trace_filter)
    * @param args - {@link TraceFilterParameters}
@@ -1223,6 +1236,7 @@ export function publicActions<
       getPoSTransactionByNumber(client, args),
     getEpochReceipts: (args) => getEpochReceipts(client, args),
     traceBlock: (args) => traceBlock(client, args),
+    traceEpoch: (args) => traceEpoch(client, args),
     traceFilter: (args) => traceFilter(client, args),
     traceTransaction: (args) => traceTransaction(client, args),
     getChainId: () => getChainId(client),

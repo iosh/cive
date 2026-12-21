@@ -172,3 +172,23 @@ export type TraceFilter<
   after?: TQuantity | undefined
   count?: TQuantity | undefined
 }
+
+export type EthLocalizedTrace = {
+  type: 'call' | 'create' | 'suicide'
+  action: Record<string, unknown>
+  result: Record<string, unknown> | null
+  error?: string | undefined
+  traceAddress: number[]
+  subtraces: number
+  transactionPosition: number
+  transactionHash: Hash
+  blockNumber: number
+  blockHash: Hash
+  valid: boolean
+}
+
+export type EpochTrace<TQuantity = bigint> = {
+  cfxTraces: LocalizedTrace<TQuantity>[]
+  ethTraces: EthLocalizedTrace[]
+  mirrorAddressMap: Record<HexAddress, Address>
+}

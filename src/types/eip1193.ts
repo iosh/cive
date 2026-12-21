@@ -5,6 +5,7 @@ import type {
   RpcBlock,
   RpcChainAccount,
   RpcDeposit,
+  RpcEpochTrace,
   RpcFeeHistory,
   RpcGasAndCollateral,
   RpcLocalizedTrace,
@@ -742,6 +743,15 @@ export type PublicRpcSchema = [
     Method: 'trace_block'
     Parameters: [blockHash: Hash]
     ReturnType: RpcTraceBlock | null
+  },
+  /**
+   * @description Get all traces in an epoch across both spaces
+   * @link https://doc.confluxnetwork.org/docs/core/build/json-rpc/trace_rpc#trace_epoch
+   */
+  {
+    Method: 'trace_epoch'
+    Parameters: [epoch: RpcEpochNumber | EpochTag]
+    ReturnType: RpcEpochTrace | null
   },
   /**
    * @description Get traces matching the provided filter

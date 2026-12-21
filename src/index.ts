@@ -673,6 +673,12 @@ export {
   traceBlock,
 } from './actions/public/traceBlock.js'
 export {
+  type TraceEpochErrorType,
+  type TraceEpochParameters,
+  type TraceEpochReturnType,
+  traceEpoch,
+} from './actions/public/traceEpoch.js'
+export {
   type TraceFilterParameters,
   type TraceFilterReturnType,
   traceFilter,
@@ -828,3 +834,5 @@ export {
   type WriteContractErrorType,
   writeContract,
 } from './actions/wallet/writeContract.js'
+
+export type { EpochTrace, EthLocalizedTrace } from './types/trace.js'

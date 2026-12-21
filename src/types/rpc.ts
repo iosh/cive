@@ -20,7 +20,13 @@ import type {
 import type { Reward } from './reward.js'
 import type { Sponsor } from './sponsor.js'
 import type { Supply } from './supply.js'
-import type { LocalizedTrace, Trace, TraceBlock, TraceFilter } from './trace.js'
+import type {
+  EpochTrace,
+  LocalizedTrace,
+  Trace,
+  TraceBlock,
+  TraceFilter,
+} from './trace.js'
 import type {
   TransactionEIP1559,
   TransactionEIP2930,
@@ -119,6 +125,8 @@ export type RpcTrace = Trace<Quantity>
 export type RpcLocalizedTrace = LocalizedTrace<Quantity>
 
 export type RpcTraceFilter = TraceFilter<Quantity, HexAddress>
+
+export type RpcEpochTrace = EpochTrace<Quantity>
 
 export type RpcTxPoolStatus = TxPoolStatus<Quantity>
 

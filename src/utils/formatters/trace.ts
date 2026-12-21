@@ -1,9 +1,11 @@
 import type {
+  RpcEpochTrace,
   RpcLocalizedTrace,
   RpcTrace,
   RpcTraceBlock,
 } from '../../types/rpc.js'
 import type {
+  EpochTrace,
   LocalizedTrace,
   Trace,
   TraceAction,
@@ -84,4 +86,15 @@ export function formatTraceBlock(
       ? block.transactionTraces.map(formatTransactionTrace)
       : undefined,
   } as TraceBlock
+}
+
+export function formatEpochTrace(
+  epochTrace: ExactPartial<RpcEpochTrace>,
+): EpochTrace {
+  return {
+    ...epochTrace,
+    cfxTraces: epochTrace.cfxTraces
+      ? epochTrace.cfxTraces.map(formatLocalizedTrace)
+      : undefined,
+  } as EpochTrace
 }
