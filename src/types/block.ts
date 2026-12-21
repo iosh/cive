@@ -50,10 +50,10 @@ export type Block<
    */
   gasLimit: TQuantity
   /**
-   * the total gas used in this block. null when the block is pending.
+   * the total gas used in this block. null when the block is pending or unexecuted.
    */
   gasUsed: TEpochTag extends 'earliest' | 'latest_checkpoint' | 'latest_mined'
-    ? null
+    ? TQuantity | null
     : TQuantity
 
   /**
@@ -118,11 +118,13 @@ export type Block<
   /**
    * the hash of the PoS newest committed block. Added from Conflux-rust v2.0.0
    */
-  posReference: TEpochTag extends 'earliest' | 'latest_checkpoint' ? null : Hash
+  posReference: TEpochTag extends 'earliest' | 'latest_checkpoint'
+    ? Hash | null
+    : Hash
 
   /** Base fee per gas */
   baseFeePerGas: TEpochTag extends 'earliest' | 'latest_checkpoint'
-    ? null
+    ? TQuantity | null
     : TQuantity
 }
 

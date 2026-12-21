@@ -11,7 +11,7 @@ export const localhostNode = /*#__PURE__*/ defineChain({
   rpcUrls: {
     default: {
       http: ['http://127.0.0.1:12537'],
-      webSocket: ['ws://127.0.0.1:12535'],
+      webSocket: ['ws://127.0.0.1:12537'],
     },
   },
 })
