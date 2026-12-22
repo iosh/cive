@@ -49,7 +49,7 @@ export type TestClient<
     rpcSchema extends RpcSchema
       ? [...TestRpcSchema, ...rpcSchema]
       : TestRpcSchema,
-    includeActions extends true ? TestActions : Record<string, unknown>
+    includeActions extends true ? TestActions<chain> : Record<string, unknown>
   >
 >
 

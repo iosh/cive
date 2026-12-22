@@ -4,6 +4,7 @@ import type {
   RpcAccountPendingTransaction,
   RpcBlock,
   RpcChainAccount,
+  RpcChainChange,
   RpcDeposit,
   RpcEpochTrace,
   RpcFeeHistory,
@@ -11,6 +12,8 @@ import type {
   RpcLocalizedTrace,
   RpcLog,
   RpcLogFilter,
+  RpcNodeInfo,
+  RpcNodeMetadata,
   RpcNodeState,
   RpcPoSAccount,
   RpcPoSBlock,
@@ -873,7 +876,7 @@ export type WalletRpcSchema = [
 export type TestRpcSchema = [
   {
     Method: 'debug_clearTxPool'
-    Parameters: undefined
+    Parameters?: undefined
     ReturnType: undefined
   },
   /**
@@ -881,52 +884,190 @@ export type TestRpcSchema = [
    */
   {
     Method: 'cfx_accounts'
-    Parameters: undefined
+    Parameters?: undefined
     ReturnType: Address[]
-  },
-  /**
-   * @description Creates a new account in the local node.
-   */
-  {
-    Method: 'cfx_newAccount'
-    Parameters: [password: string]
-    ReturnType: Address
-  },
-  /**
-   * @description Unlocks an account in the local node.
-   */
-  {
-    Method: 'cfx_unlockAccount'
-    Parameters: [address: Address, password: string, duration?: Quantity]
-    ReturnType: boolean
-  },
-  /**
-   * @description Locks an account in the local node.
-   */
-  {
-    Method: 'cfx_lockAccount'
-    Parameters: [address: Address]
-    ReturnType: boolean
-  },
-  {
-    Method: 'test_generateOneBlock'
-    Parameters: [numTxs: number, blockSizeLimit: number]
-    ReturnType: Hash
-  },
-  {
-    Method: 'test_sayHello'
-    Parameters: undefined
-    ReturnType: string
-  },
-  {
-    Method: 'test_generateEmptyBlocks'
-    Parameters: [numBlocks: number]
-    ReturnType: Hash[]
   },
   {
     Method: 'debug_currentSyncPhase'
-    Parameters: undefined
+    Parameters?: undefined
     ReturnType: PhaseNameType
+  },
+  {
+    Method: 'cfx_sendTransaction'
+    Parameters: [transaction: RpcTransactionRequest]
+    ReturnType: Hash
+  },
+  {
+    Method: 'xcfx_mine'
+    Parameters?:
+      | [blocks?: Quantity | number, interval?: Quantity | number]
+      | undefined
+    ReturnType: null
+  },
+  {
+    Method: 'xcfx_setAutomine'
+    Parameters: [enabled: boolean]
+    ReturnType: null
+  },
+  {
+    Method: 'xcfx_getAutomine'
+    Parameters?: undefined
+    ReturnType: boolean
+  },
+  {
+    Method: 'xcfx_setIntervalMining'
+    Parameters: [interval: Quantity | number]
+    ReturnType: null
+  },
+  {
+    Method: 'xcfx_getIntervalMining'
+    Parameters?: undefined
+    ReturnType: number | null
+  },
+  {
+    Method: 'xcfx_increaseTime'
+    Parameters: [seconds: Quantity | number]
+    ReturnType: number
+  },
+  {
+    Method: 'xcfx_setNextBlockTimestamp'
+    Parameters: [timestamp: Quantity | number]
+    ReturnType: null
+  },
+  {
+    Method: 'xcfx_setBlockTimestampInterval'
+    Parameters: [interval: Quantity | number]
+    ReturnType: null
+  },
+  {
+    Method: 'xcfx_removeBlockTimestampInterval'
+    Parameters?: undefined
+    ReturnType: boolean
+  },
+  {
+    Method: 'xcfx_snapshot'
+    Parameters?: undefined
+    ReturnType: Quantity
+  },
+  {
+    Method: 'xcfx_revert'
+    Parameters: [id: Quantity]
+    ReturnType: boolean
+  },
+  {
+    Method: 'xcfx_reset'
+    Parameters?:
+      | [
+          options?: {
+            forking?:
+              | {
+                  coreUrl?: string | undefined
+                  espaceUrl?: string | undefined
+                  epochNumber?: Quantity | number | undefined
+                }
+              | undefined
+          },
+        ]
+      | undefined
+    ReturnType: null
+  },
+  {
+    Method: 'xcfx_setBalance'
+    Parameters: [address: Address, balance: Quantity]
+    ReturnType: null
+  },
+  {
+    Method: 'xcfx_addBalance'
+    Parameters: [address: Address, amount: Quantity]
+    ReturnType: null
+  },
+  {
+    Method: 'xcfx_setNonce'
+    Parameters: [address: Address, nonce: Quantity]
+    ReturnType: null
+  },
+  {
+    Method: 'xcfx_setCoinbase'
+    Parameters: [address: Address]
+    ReturnType: null
+  },
+  {
+    Method: 'xcfx_impersonateAccount'
+    Parameters: [address: Address]
+    ReturnType: null
+  },
+  {
+    Method: 'xcfx_stopImpersonatingAccount'
+    Parameters: [address: Address]
+    ReturnType: null
+  },
+  {
+    Method: 'xcfx_autoImpersonateAccount'
+    Parameters: [enabled: boolean]
+    ReturnType: null
+  },
+  {
+    Method: 'xcfx_dropTransaction'
+    Parameters: [hash: Hash]
+    ReturnType: Hash | null
+  },
+  {
+    Method: 'xcfx_dropAllTransactions'
+    Parameters?: undefined
+    ReturnType: null
+  },
+  {
+    Method: 'xcfx_removePoolTransactions'
+    Parameters: [address: Address]
+    ReturnType: null
+  },
+  {
+    Method: 'xcfx_rollback'
+    Parameters?: [depth?: Quantity | number] | undefined
+    ReturnType: null
+  },
+  {
+    Method: 'xcfx_reorg'
+    Parameters: [
+      depth: Quantity | number,
+      transactions: readonly (readonly [
+        transaction: Hex | RpcTransactionRequest,
+        blockOffset: Quantity | number,
+      ])[],
+    ]
+    ReturnType: null
+  },
+  {
+    Method: 'xcfx_createBlock'
+    Parameters: [
+      options: {
+        parent: Hash
+        referees?: readonly Hash[] | undefined
+        transactions?: readonly (Hex | RpcTransactionRequest)[] | undefined
+        timestamp?: Quantity | number | undefined
+      },
+    ]
+    ReturnType: Hash
+  },
+  {
+    Method: 'xcfx_setPivot'
+    Parameters: [hash: Hash]
+    ReturnType: RpcChainChange
+  },
+  {
+    Method: 'xcfx_mineWithReferees'
+    Parameters: [referees: readonly Hash[]]
+    ReturnType: Hash
+  },
+  {
+    Method: 'xcfx_nodeInfo'
+    Parameters?: undefined
+    ReturnType: RpcNodeInfo
+  },
+  {
+    Method: 'xcfx_metadata'
+    Parameters?: undefined
+    ReturnType: RpcNodeMetadata
   },
 ]
 

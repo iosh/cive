@@ -74,7 +74,7 @@ export {
 
 export { publicActions } from './clients/decorators/public.js'
 export { walletActions } from './clients/decorators/wallet.js'
-export { testActions } from './clients/decorators/test.js'
+export { type TestActions, testActions } from './clients/decorators/test.js'
 
 export {
   type PublicClient,
@@ -288,49 +288,169 @@ export {
   parseEventLogs,
 } from './utils/abi/parseEventLogs.js'
 
+export {
+  type AddBalanceErrorType,
+  type AddBalanceParameters,
+  addBalance,
+} from './actions/test/addBalance.js'
 export { clearTxpool } from './actions/test/clearTxpool.js'
-
 export {
-  type CreateLocalNodeAccountParameters,
-  type CreateLocalNodeAccountReturnType,
-  createLocalNodeAccount,
-} from './actions/test/createLocalNodeAccount.js'
-
+  type CreateBlockErrorType,
+  type CreateBlockParameters,
+  type CreateBlockReturnType,
+  createBlock,
+} from './actions/test/createBlock.js'
 export {
-  type GenerateEmptyLocalNodeBlocksParameters,
-  type GenerateEmptyLocalNodeBlocksReturnType,
-  generateEmptyLocalNodeBlocks,
-} from './actions/test/generateEmptyLocalNodeBlocks.js'
-
+  type DropAllTransactionsErrorType,
+  dropAllTransactions,
+} from './actions/test/dropAllTransactions.js'
 export {
-  type GenerateLocalNodeBlockParameters,
-  type GenerateLocalNodeBlockReturnTYpe,
-  generateLocalNodeBlock,
-} from './actions/test/generateLocalNodeBlock.js'
-
+  type DropTransactionErrorType,
+  type DropTransactionParameters,
+  type DropTransactionReturnType,
+  dropTransaction,
+} from './actions/test/dropTransaction.js'
 export {
-  type GetLocalNodeAddressesReturnType,
-  getLocalNodeAddresses,
-} from './actions/test/getLocalNodeAddresses.js'
-
-export {
-  type LockLocalNodeAccountParameters,
-  type LockLocalNodeAccountReturnType,
-  lockLocalNodeAccount,
-} from './actions/test/lockLocalNodeAccount.js'
-
+  type GetAutomineErrorType,
+  type GetAutomineReturnType,
+  getAutomine,
+} from './actions/test/getAutomine.js'
 export {
   type GetCurrentSyncPhaseReturnType,
   getCurrentSyncPhase,
 } from './actions/test/getCurrentSyncPhase.js'
-
-export { type MineParameters, mine } from './actions/test/mine.js'
-
 export {
-  type UnlockLocalNodeAccountParameters,
-  type UnlockLocalNodeAccountReturnType,
-  unlockLocalNodeAccount,
-} from './actions/test/unlockLocalNodeAccount.js'
+  type GetIntervalMiningErrorType,
+  type GetIntervalMiningReturnType,
+  getIntervalMining,
+} from './actions/test/getIntervalMining.js'
+export {
+  type GetLocalNodeAddressesReturnType,
+  getLocalNodeAddresses,
+} from './actions/test/getLocalNodeAddresses.js'
+export {
+  type GetMetadataErrorType,
+  type GetMetadataReturnType,
+  getMetadata,
+} from './actions/test/getMetadata.js'
+export {
+  type GetNodeInfoErrorType,
+  type GetNodeInfoReturnType,
+  getNodeInfo,
+} from './actions/test/getNodeInfo.js'
+export {
+  type ImpersonateAccountErrorType,
+  type ImpersonateAccountParameters,
+  impersonateAccount,
+} from './actions/test/impersonateAccount.js'
+export {
+  type IncreaseTimeErrorType,
+  type IncreaseTimeParameters,
+  type IncreaseTimeReturnType,
+  increaseTime,
+} from './actions/test/increaseTime.js'
+export {
+  type MineErrorType,
+  type MineParameters,
+  mine,
+} from './actions/test/mine.js'
+export {
+  type MineWithRefereesErrorType,
+  type MineWithRefereesParameters,
+  type MineWithRefereesReturnType,
+  mineWithReferees,
+} from './actions/test/mineWithReferees.js'
+export {
+  type RemoveBlockTimestampIntervalErrorType,
+  type RemoveBlockTimestampIntervalReturnType,
+  removeBlockTimestampInterval,
+} from './actions/test/removeBlockTimestampInterval.js'
+export {
+  type RemovePoolTransactionsErrorType,
+  type RemovePoolTransactionsParameters,
+  removePoolTransactions,
+} from './actions/test/removePoolTransactions.js'
+export {
+  type ReorgErrorType,
+  type ReorgParameters,
+  reorg,
+} from './actions/test/reorg.js'
+export {
+  type ResetErrorType,
+  type ResetParameters,
+  reset,
+} from './actions/test/reset.js'
+export {
+  type RevertErrorType,
+  type RevertParameters,
+  type RevertReturnType,
+  revert,
+} from './actions/test/revert.js'
+export {
+  type RollbackErrorType,
+  type RollbackParameters,
+  rollback,
+} from './actions/test/rollback.js'
+export {
+  type SendUnsignedTransactionErrorType,
+  type SendUnsignedTransactionParameters,
+  type SendUnsignedTransactionReturnType,
+  sendUnsignedTransaction,
+} from './actions/test/sendUnsignedTransaction.js'
+export {
+  type SetAutoImpersonateErrorType,
+  setAutoImpersonate,
+} from './actions/test/setAutoImpersonate.js'
+export {
+  type SetAutomineErrorType,
+  setAutomine,
+} from './actions/test/setAutomine.js'
+export {
+  type SetBalanceErrorType,
+  type SetBalanceParameters,
+  setBalance,
+} from './actions/test/setBalance.js'
+export {
+  type SetBlockTimestampIntervalErrorType,
+  type SetBlockTimestampIntervalParameters,
+  setBlockTimestampInterval,
+} from './actions/test/setBlockTimestampInterval.js'
+export {
+  type SetCoinbaseErrorType,
+  type SetCoinbaseParameters,
+  setCoinbase,
+} from './actions/test/setCoinbase.js'
+export {
+  type SetIntervalMiningErrorType,
+  type SetIntervalMiningParameters,
+  setIntervalMining,
+} from './actions/test/setIntervalMining.js'
+export {
+  type SetNextBlockTimestampErrorType,
+  type SetNextBlockTimestampParameters,
+  setNextBlockTimestamp,
+} from './actions/test/setNextBlockTimestamp.js'
+export {
+  type SetNonceErrorType,
+  type SetNonceParameters,
+  setNonce,
+} from './actions/test/setNonce.js'
+export {
+  type SetPivotErrorType,
+  type SetPivotParameters,
+  type SetPivotReturnType,
+  setPivot,
+} from './actions/test/setPivot.js'
+export {
+  type SnapshotErrorType,
+  type SnapshotReturnType,
+  snapshot,
+} from './actions/test/snapshot.js'
+export {
+  type StopImpersonatingAccountErrorType,
+  type StopImpersonatingAccountParameters,
+  stopImpersonatingAccount,
+} from './actions/test/stopImpersonatingAccount.js'
 
 export {
   type CallParameters,
@@ -835,4 +955,12 @@ export {
   writeContract,
 } from './actions/wallet/writeContract.js'
 
+export type {
+  ChainChange,
+  EpochSummary,
+  NodeForkInfo,
+  NodeInfo,
+  NodeMetadata,
+  NodeMiningInfo,
+} from './types/test.js'
 export type { EpochTrace, EthLocalizedTrace } from './types/trace.js'

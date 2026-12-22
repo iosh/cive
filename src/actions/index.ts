@@ -1,39 +1,167 @@
 // biome-ignore lint/performance/noBarrelFile: entrypoint module
+export {
+  type AddBalanceErrorType,
+  type AddBalanceParameters,
+  addBalance,
+} from './test/addBalance.js'
 export { clearTxpool } from './test/clearTxpool.js'
-
 export {
-  type CreateLocalNodeAccountParameters,
-  type CreateLocalNodeAccountReturnType,
-  createLocalNodeAccount,
-} from './test/createLocalNodeAccount.js'
-
+  type CreateBlockErrorType,
+  type CreateBlockParameters,
+  type CreateBlockReturnType,
+  createBlock,
+} from './test/createBlock.js'
 export {
-  type GenerateEmptyLocalNodeBlocksParameters,
-  type GenerateEmptyLocalNodeBlocksReturnType,
-  generateEmptyLocalNodeBlocks,
-} from './test/generateEmptyLocalNodeBlocks.js'
-
+  type DropAllTransactionsErrorType,
+  dropAllTransactions,
+} from './test/dropAllTransactions.js'
 export {
-  type GenerateLocalNodeBlockParameters,
-  type GenerateLocalNodeBlockReturnTYpe,
-  generateLocalNodeBlock,
-} from './test/generateLocalNodeBlock.js'
-
+  type DropTransactionErrorType,
+  type DropTransactionParameters,
+  type DropTransactionReturnType,
+  dropTransaction,
+} from './test/dropTransaction.js'
 export {
-  type GetLocalNodeAddressesReturnType,
-  getLocalNodeAddresses,
-} from './test/getLocalNodeAddresses.js'
-
-export {
-  type LockLocalNodeAccountParameters,
-  type LockLocalNodeAccountReturnType,
-  lockLocalNodeAccount,
-} from './test/lockLocalNodeAccount.js'
-
+  type GetAutomineErrorType,
+  type GetAutomineReturnType,
+  getAutomine,
+} from './test/getAutomine.js'
 export {
   type GetCurrentSyncPhaseReturnType,
   getCurrentSyncPhase,
 } from './test/getCurrentSyncPhase.js'
+export {
+  type GetIntervalMiningErrorType,
+  type GetIntervalMiningReturnType,
+  getIntervalMining,
+} from './test/getIntervalMining.js'
+export {
+  type GetLocalNodeAddressesReturnType,
+  getLocalNodeAddresses,
+} from './test/getLocalNodeAddresses.js'
+export {
+  type GetMetadataErrorType,
+  type GetMetadataReturnType,
+  getMetadata,
+} from './test/getMetadata.js'
+export {
+  type GetNodeInfoErrorType,
+  type GetNodeInfoReturnType,
+  getNodeInfo,
+} from './test/getNodeInfo.js'
+export {
+  type ImpersonateAccountErrorType,
+  type ImpersonateAccountParameters,
+  impersonateAccount,
+} from './test/impersonateAccount.js'
+export {
+  type IncreaseTimeErrorType,
+  type IncreaseTimeParameters,
+  type IncreaseTimeReturnType,
+  increaseTime,
+} from './test/increaseTime.js'
+export {
+  type MineErrorType,
+  type MineParameters,
+  mine,
+} from './test/mine.js'
+export {
+  type MineWithRefereesErrorType,
+  type MineWithRefereesParameters,
+  type MineWithRefereesReturnType,
+  mineWithReferees,
+} from './test/mineWithReferees.js'
+export {
+  type RemoveBlockTimestampIntervalErrorType,
+  type RemoveBlockTimestampIntervalReturnType,
+  removeBlockTimestampInterval,
+} from './test/removeBlockTimestampInterval.js'
+export {
+  type RemovePoolTransactionsErrorType,
+  type RemovePoolTransactionsParameters,
+  removePoolTransactions,
+} from './test/removePoolTransactions.js'
+export {
+  type ReorgErrorType,
+  type ReorgParameters,
+  reorg,
+} from './test/reorg.js'
+export {
+  type ResetErrorType,
+  type ResetParameters,
+  reset,
+} from './test/reset.js'
+export {
+  type RevertErrorType,
+  type RevertParameters,
+  type RevertReturnType,
+  revert,
+} from './test/revert.js'
+export {
+  type RollbackErrorType,
+  type RollbackParameters,
+  rollback,
+} from './test/rollback.js'
+export {
+  type SendUnsignedTransactionErrorType,
+  type SendUnsignedTransactionParameters,
+  type SendUnsignedTransactionReturnType,
+  sendUnsignedTransaction,
+} from './test/sendUnsignedTransaction.js'
+export {
+  type SetAutoImpersonateErrorType,
+  setAutoImpersonate,
+} from './test/setAutoImpersonate.js'
+export {
+  type SetAutomineErrorType,
+  setAutomine,
+} from './test/setAutomine.js'
+export {
+  type SetBalanceErrorType,
+  type SetBalanceParameters,
+  setBalance,
+} from './test/setBalance.js'
+export {
+  type SetBlockTimestampIntervalErrorType,
+  type SetBlockTimestampIntervalParameters,
+  setBlockTimestampInterval,
+} from './test/setBlockTimestampInterval.js'
+export {
+  type SetCoinbaseErrorType,
+  type SetCoinbaseParameters,
+  setCoinbase,
+} from './test/setCoinbase.js'
+export {
+  type SetIntervalMiningErrorType,
+  type SetIntervalMiningParameters,
+  setIntervalMining,
+} from './test/setIntervalMining.js'
+export {
+  type SetNextBlockTimestampErrorType,
+  type SetNextBlockTimestampParameters,
+  setNextBlockTimestamp,
+} from './test/setNextBlockTimestamp.js'
+export {
+  type SetNonceErrorType,
+  type SetNonceParameters,
+  setNonce,
+} from './test/setNonce.js'
+export {
+  type SetPivotErrorType,
+  type SetPivotParameters,
+  type SetPivotReturnType,
+  setPivot,
+} from './test/setPivot.js'
+export {
+  type SnapshotErrorType,
+  type SnapshotReturnType,
+  snapshot,
+} from './test/snapshot.js'
+export {
+  type StopImpersonatingAccountErrorType,
+  type StopImpersonatingAccountParameters,
+  stopImpersonatingAccount,
+} from './test/stopImpersonatingAccount.js'
 
 export {
   type CallParameters,

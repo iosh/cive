@@ -20,6 +20,7 @@ import type {
 import type { Reward } from './reward.js'
 import type { Sponsor } from './sponsor.js'
 import type { Supply } from './supply.js'
+import type { ChainChange, NodeInfo, NodeMetadata } from './test.js'
 import type {
   EpochTrace,
   LocalizedTrace,
@@ -129,6 +130,12 @@ export type RpcTraceFilter = TraceFilter<Quantity, HexAddress>
 export type RpcEpochTrace = EpochTrace<Quantity>
 
 export type RpcTxPoolStatus = TxPoolStatus<Quantity>
+
+export type RpcChainChange = ChainChange<Quantity>
+
+export type RpcNodeInfo = NodeInfo<Quantity, string>
+
+export type RpcNodeMetadata = NodeMetadata<number>
 
 type SuccessResult<result> = {
   method?: undefined
