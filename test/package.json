@@ -3,10 +3,9 @@
   "private": true,
   "type": "module",
   "devDependencies": {
-    "@types/dockerode": "^3.3.29",
     "@types/node": "catalog:"
   },
   "dependencies": {
-    "@xcfx/node": "^0.8.0"
+    "@xcfx/node": "^0.9.0"
   }
 }

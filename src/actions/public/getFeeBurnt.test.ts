@@ -23,6 +23,6 @@ test('default', async () => {
     to: accounts[0].base32Address,
     value: parseCFX('1'),
   })
-  await mine(client, { numTxs: 1 })
-  expect(await getFeeBurnt(client)).toMatchInlineSnapshot('21000n')
+  await mine(client, { blocks: 5 })
+  expect(await getFeeBurnt(client)).toMatchInlineSnapshot('10500000000000n')
 })

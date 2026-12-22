@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, test } from 'vitest'
 import { devConflux } from '~test/src/conflux/client.js'
 import { accounts } from '~test/src/constants.js'
-import { generateEmptyLocalNodeBlocks } from '../test/generateEmptyLocalNodeBlocks.js'
+import { mine } from '../test/mine.js'
 import { getStakingBalance } from './getStakingBalance.js'
 
 const client = devConflux.getClient()
@@ -14,7 +14,7 @@ afterAll(async () => {
 })
 
 test('default', async () => {
-  await generateEmptyLocalNodeBlocks(client, { numBlocks: 10 })
+  await mine(client, { blocks: 10 })
   expect(
     await getStakingBalance(client, { address: accounts[0].base32Address }),
   ).toMatchInlineSnapshot('0n')

@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, test } from 'vitest'
 import { devConflux } from '~test/src/conflux/client.js'
 import { accounts } from '~test/src/constants.js'
-import { generateEmptyLocalNodeBlocks } from '../test/generateEmptyLocalNodeBlocks.js'
+import { mine } from '../test/mine.js'
 import { getCollateralForStorage } from './getCollateralForStorage.js'
 
 const client = devConflux.getClient()
@@ -52,7 +52,7 @@ test('with args epoch tag', async () => {
 })
 
 test('with args epoch number', async () => {
-  await generateEmptyLocalNodeBlocks(client, { numBlocks: 50 })
+  await mine(client, { blocks: 50 })
 
   expect(
     await getCollateralForStorage(client, {

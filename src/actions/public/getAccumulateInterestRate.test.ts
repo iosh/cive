@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, test } from 'vitest'
 import { devConflux } from '~test/src/conflux/client.js'
-import { generateEmptyLocalNodeBlocks } from '../test/generateEmptyLocalNodeBlocks.js'
+import { mine } from '../test/mine.js'
 import { getAccumulateInterestRate } from './getAccumulateInterestRate.js'
 import { getBlock } from './getBlock.js'
 
@@ -19,7 +19,7 @@ test('default', async () => {
 })
 
 test('with block number', async () => {
-  await generateEmptyLocalNodeBlocks(client, { numBlocks: 3 })
+  await mine(client, { blocks: 3 })
   const block = await getBlock(client)
 
   expect(

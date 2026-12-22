@@ -1,6 +1,8 @@
-import { afterAll, beforeAll, expect, test } from 'vitest'
+import { afterAll, beforeAll, expect, test, vi } from 'vitest'
 import { devConflux } from '~test/src/conflux/client.js'
 import { accounts, getTestAccount } from '~test/src/constants.js'
+import { createClient } from '../../clients/createClient.js'
+import { custom } from '../../clients/transports/custom.js'
 import { mine } from '../test/mine.js'
 import { sendTransaction } from '../wallet/sendTransaction.js'
 import { getEpochReceipts } from './getEpochReceipts.js'
@@ -15,16 +17,15 @@ afterAll(async () => {
 })
 
 test('default', async () => {
-  expect(await getEpochReceipts(client)).toBeNull()
-
-  expect(await getEpochReceipts(client, { epochNumber: 0n })).toBeNull()
+  expect(await getEpochReceipts(client)).toEqual([[]])
+  expect(await getEpochReceipts(client, { epochNumber: 0n })).toEqual([[]])
 
   const sourceAccount = getTestAccount(accounts[0])
   await sendTransaction(client, {
     value: 0n,
     account: sourceAccount,
   })
-  await mine(client, { numTxs: 1 })
+  await mine(client, { blocks: 5 })
   const resultWithoutReceipts = await getEpochReceipts(client, {
     epochNumber: 1n,
   })
@@ -39,4 +40,17 @@ test('default', async () => {
 
   expect(resultWithReceipts?.length).toBe(1)
   expect(resultWithReceipts?.[0][0].space).toBe('native')
+})
+
+test('returns null when RPC returns null', async () => {
+  const request = vi.fn(async (_args: unknown) => null)
+  const mockClient = createClient({
+    transport: custom({ request: (args) => request(args) }),
+  })
+
+  expect(await getEpochReceipts(mockClient, { epochNumber: 0n })).toBeNull()
+  expect(request).toHaveBeenCalledWith({
+    method: 'cfx_getEpochReceipts',
+    params: ['0x0', false],
+  })
 })

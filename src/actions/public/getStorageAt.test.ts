@@ -28,7 +28,7 @@ test('default', async () => {
     functionName: 'mint',
     args: [accounts[0].base32Address, parseCFX('10')],
   })
-  await mine(client, { numTxs: 1 })
+  await mine(client, { blocks: 5 })
   expect(
     await GetStorageAt(client, { address: contractCreated!, slot: '0x2' }),
   ).toMatchInlineSnapshot(

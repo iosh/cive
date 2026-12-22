@@ -87,7 +87,7 @@ test('getEvents', async () => {
     functionName: 'mint',
     args: [accounts[0].base32Address, parseUnits('1000', 18)],
   })
-  await mine(client, { numTxs: 1 })
+  await mine(client, { blocks: 5 })
 
   await writeContract(client, {
     abi: Test20.abi,
@@ -95,7 +95,7 @@ test('getEvents', async () => {
     functionName: 'transfer',
     args: [accounts[0].base32Address, 1n],
   })
-  await mine(client, { numTxs: 1 })
+  await mine(client, { blocks: 5 })
 
   const contract = getContract({
     abi: Test20.abi,

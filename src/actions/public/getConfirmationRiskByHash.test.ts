@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, expect, test } from 'vitest'
 import { devConflux } from '~test/src/conflux/client.js'
-import { generateLocalNodeBlock } from '../test/generateLocalNodeBlock.js'
+import { mine } from '../test/mine.js'
+import { getBestBlockHash } from './getBestBlockHash.js'
 import { getConfirmationRiskByHash } from './getConfirmationRiskByHash.js'
 
 const client = devConflux.getClient()
@@ -15,10 +16,8 @@ afterAll(async () => {
 const randomHash = `0x${'a'.repeat(64)}` as const
 
 test('default', async () => {
-  const hash = await generateLocalNodeBlock(client, {
-    numTxs: 10,
-    blockSizeLimit: 1024,
-  })
+  await mine(client, { blocks: 1 })
+  const hash = await getBestBlockHash(client)
   expect(
     await getConfirmationRiskByHash(client, { blockHash: hash }),
   ).toBeTypeOf('bigint')

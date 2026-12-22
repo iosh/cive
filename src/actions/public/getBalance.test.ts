@@ -52,7 +52,7 @@ test('gets balance when transaction', async () => {
     to: targetAccount.address,
     account: sourceAccount,
   })
-  await mine(client, { numTxs: 1 })
+  await mine(client, { blocks: 5 })
 
   expect(
     await getBalance(client, { address: sourceAccount.address }),

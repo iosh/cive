@@ -40,7 +40,7 @@ test('default', async () => {
 })
 
 test('with tx', async () => {
-  await sendTransaction(client, {
+  const hash = await sendTransaction(client, {
     account: sourceAccount,
     value: 0n,
     to: targetAccount.address,
@@ -48,14 +48,12 @@ test('with tx', async () => {
 
   expect(
     await getAccountPendingInfo(client, { address: accounts[0].base32Address }),
-  ).toMatchInlineSnapshot(`
-    {
-      "localNonce": 0n,
-      "nextPendingTx": 34993918322552798075736612473029692312583248690501399920505890097382783775166n,
-      "pendingCount": 1n,
-      "pendingNonce": 0n,
-    }
-  `)
+  ).toEqual({
+    localNonce: 0n,
+    nextPendingTx: BigInt(hash),
+    pendingCount: 1n,
+    pendingNonce: 0n,
+  })
   await sendTransaction(client, {
     value: 0n,
     account: sourceAccount,
@@ -64,14 +62,12 @@ test('with tx', async () => {
 
   expect(
     await getAccountPendingInfo(client, { address: accounts[0].base32Address }),
-  ).toMatchInlineSnapshot(`
-    {
-      "localNonce": 0n,
-      "nextPendingTx": 34993918322552798075736612473029692312583248690501399920505890097382783775166n,
-      "pendingCount": 2n,
-      "pendingNonce": 0n,
-    }
-  `)
+  ).toEqual({
+    localNonce: 0n,
+    nextPendingTx: BigInt(hash),
+    pendingCount: 2n,
+    pendingNonce: 0n,
+  })
 
   await sendTransaction(client, {
     value: 0n,
@@ -81,12 +77,10 @@ test('with tx', async () => {
 
   expect(
     await getAccountPendingInfo(client, { address: accounts[0].base32Address }),
-  ).toMatchInlineSnapshot(`
-    {
-      "localNonce": 0n,
-      "nextPendingTx": 34993918322552798075736612473029692312583248690501399920505890097382783775166n,
-      "pendingCount": 3n,
-      "pendingNonce": 0n,
-    }
-  `)
+  ).toEqual({
+    localNonce: 0n,
+    nextPendingTx: BigInt(hash),
+    pendingCount: 3n,
+    pendingNonce: 0n,
+  })
 })

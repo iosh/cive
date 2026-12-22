@@ -80,7 +80,7 @@ describe('transports', () => {
                 "http://127.0.0.1:12537",
               ],
               "webSocket": [
-                "ws://127.0.0.1:12535",
+                "ws://127.0.0.1:12537",
               ],
             },
           },
@@ -137,7 +137,7 @@ describe('transports', () => {
                 "http://127.0.0.1:12537",
               ],
               "webSocket": [
-                "ws://127.0.0.1:12535",
+                "ws://127.0.0.1:12537",
               ],
             },
           },
@@ -499,7 +499,7 @@ describe('extends', () => {
                 "http://127.0.0.1:12537",
               ],
               "webSocket": [
-                "ws://127.0.0.1:12535",
+                "ws://127.0.0.1:12537",
               ],
             },
           },
@@ -575,6 +575,7 @@ describe('extends', () => {
         "sendRawTransaction": [Function],
         "simulateContract": [Function],
         "traceBlock": [Function],
+        "traceEpoch": [Function],
         "traceFilter": [Function],
         "traceTransaction": [Function],
         "transport": {

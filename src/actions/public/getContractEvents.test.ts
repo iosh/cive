@@ -22,7 +22,7 @@ beforeAll(async () => {
     functionName: 'mint',
     args: [accounts[0].base32Address, parseUnits('1000', 18)],
   })
-  await mine(client, { numTxs: 1 })
+  await mine(client, { blocks: 5 })
 })
 
 afterAll(async () => {
@@ -69,7 +69,7 @@ test('args: address', async () => {
     args: [accounts[1].base32Address, parseUnits('1', 18)],
   })
 
-  await mine(client, { numTxs: 3 })
+  await mine(client, { blocks: 5 })
 
   const logs = await getContractEvents(client, {
     abi: Test20.abi,
@@ -115,7 +115,7 @@ test('args: abi', async () => {
     functionName: 'transfer',
     args: [accounts[1].base32Address, parseUnits('1', 18)],
   })
-  await mine(client, { numTxs: 3 })
+  await mine(client, { blocks: 5 })
 
   const logs = await getContractEvents(client, {
     abi: Test20.abi,
@@ -148,7 +148,7 @@ test('args: args', async () => {
     functionName: 'approve',
     args: [accounts[1].base32Address, parseUnits('1', 18)],
   })
-  await mine(client, { numTxs: 4 })
+  await mine(client, { blocks: 5 })
 
   const logs = await getContractEvents(client, {
     abi: Test20.abi,
@@ -217,18 +217,25 @@ test('args: event +args', async () => {
 test('args: epoch', async () => {
   const epochTagLogs = await getContractEvents(client, {
     abi: Test20.abi,
-    fromEpoch: 'latest_state',
+    fromEpoch: 'earliest',
     toEpoch: 'latest_state',
   })
 
-  expect(epochTagLogs.length).toMatchInlineSnapshot('11')
+  expect(epochTagLogs.length).toBe(11)
+
+  const latestOnlyLogs = await getContractEvents(client, {
+    abi: Test20.abi,
+    fromEpoch: 'latest_state',
+    toEpoch: 'latest_state',
+  })
+  expect(latestOnlyLogs.length).toBe(4)
 
   const epochNumberLogs = await getContractEvents(client, {
     abi: Test20.abi,
     fromEpoch: 1n,
-    toEpoch: 10n,
+    toEpoch: 100n,
   })
-  expect(epochNumberLogs.length).toMatchInlineSnapshot('11')
+  expect(epochNumberLogs.length).toBe(11)
 })
 
 test('args: block', async () => {

@@ -4,7 +4,8 @@
   "packageManager": "pnpm@12.21.0",
   "scripts": {
     "bench": "vitest bench",
-    "test": "pnpm build && vitest -c ./test/vitest.config.ts dev",
+    "test": "pnpm build && vitest -c ./test/vitest.config.ts",
+    "test:run": "vitest run -c ./test/vitest.config.ts",
     "build": "pnpm clean && pnpm build:cjs && pnpm build:esm && pnpm build:types",
     "build:cjs": "tsc --project ./tsconfig.build.json --module commonjs --outDir ./src/_cjs --removeComments --verbatimModuleSyntax false && printf '{\"type\":\"commonjs\"}' > ./src/_cjs/package.json",
     "build:esm": "tsc --project ./tsconfig.build.json --module es2020 --outDir ./src/_esm && printf '{\"type\": \"module\",\"sideEffects\":false}' > ./src/_esm/package.json",

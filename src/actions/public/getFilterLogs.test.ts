@@ -42,7 +42,7 @@ beforeAll(async () => {
 afterAll(async () => {
   await devConflux.stop()
 })
-beforeEach(async () => await mine(client, { numTxs: 10 }))
+beforeEach(async () => await mine(client, { blocks: 5 }))
 
 test('default', async () => {
   const filter = await createEventFilter(client)
@@ -76,7 +76,7 @@ describe('contract events', () => {
       functionName: 'approve',
       args: [accounts[0].base32Address, parseUnits('1', 18)],
     })
-    await mine(client, { numTxs: 3 })
+    await mine(client, { blocks: 5 })
     await mine(client, { blocks: 10 })
     const logs = await getFilterLogs(client, {
       filter,
@@ -125,7 +125,7 @@ describe('args: eventName', () => {
       functionName: 'approve',
       args: [accounts[0].base32Address, parseUnits('1', 18)],
     })
-    await mine(client, { numTxs: 3 })
+    await mine(client, { blocks: 5 })
     await mine(client, { blocks: 10 })
     const logs = await getFilterLogs(client, {
       filter,

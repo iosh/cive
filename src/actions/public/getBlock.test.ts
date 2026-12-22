@@ -30,6 +30,7 @@ test('legacy', async () => {
   ).toMatchInlineSnapshot(`
     [
       "adaptive",
+      "baseFeePerGas",
       "blame",
       "blockNumber",
       "custom",
@@ -39,11 +40,13 @@ test('legacy', async () => {
       "difficulty",
       "epochNumber",
       "gasLimit",
+      "gasUsed",
       "hash",
       "height",
       "miner",
       "nonce",
       "parentHash",
+      "posReference",
       "powQuality",
       "refereeHashes",
       "size",
@@ -99,22 +102,18 @@ test('epoch tag', async () => {
   const blockWithEarliest = await getBlock(client, { epochTag: 'earliest' })
   assertType<GetBlockReturnType<Chain, false, 'earliest'>>(blockWithEarliest)
 
-  assertType<null>(blockWithEarliest.gasUsed)
-  expect(blockWithEarliest.gasUsed).toMatchInlineSnapshot('null')
-  assertType<null>(blockWithEarliest.posReference)
-  expect(blockWithEarliest.posReference).toMatchInlineSnapshot('null')
-  assertType<null>(blockWithEarliest.baseFeePerGas)
-  expect(blockWithEarliest.baseFeePerGas).toMatchInlineSnapshot('null')
+  assertType<bigint | null>(blockWithEarliest.gasUsed)
+  expect(blockWithEarliest.epochNumber).toBe(0n)
+  assertType<Hex | null>(blockWithEarliest.posReference)
+  assertType<bigint | null>(blockWithEarliest.baseFeePerGas)
 
   const blockWithCheckpoint = await getBlock(client, {
     epochTag: 'latest_checkpoint',
   })
-  assertType<null>(blockWithCheckpoint.gasUsed)
-  expect(blockWithCheckpoint.gasUsed).toMatchInlineSnapshot('null')
-  assertType<null>(blockWithCheckpoint.posReference)
-  expect(blockWithCheckpoint.posReference).toMatchInlineSnapshot('null')
-  assertType<null>(blockWithCheckpoint.baseFeePerGas)
-  expect(blockWithCheckpoint.baseFeePerGas).toMatchInlineSnapshot('null')
+  assertType<bigint | null>(blockWithCheckpoint.gasUsed)
+  expect(blockWithCheckpoint.epochNumber).toBeTypeOf('bigint')
+  assertType<Hex | null>(blockWithCheckpoint.posReference)
+  assertType<bigint | null>(blockWithCheckpoint.baseFeePerGas)
 
   const blockWithConfirmed = await getBlock(client, {
     epochTag: 'latest_confirmed',
@@ -178,7 +177,7 @@ test('args: includeTransactions', async () => {
     to: accounts[0].base32Address,
   })
 
-  await mine(client, { numTxs: 1 })
+  await mine(client, { blocks: 5 })
 
   const block = await getBlock(client, {
     epochTag: 'latest_state',

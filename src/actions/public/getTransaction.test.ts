@@ -3,7 +3,6 @@ import { afterAll, beforeAll, expect, test } from 'vitest'
 import { devConflux } from '~test/src/conflux/client.js'
 import { accounts, getTestAccount } from '~test/src/constants.js'
 import { parseGDrip } from '../../utils/unit/parseGDrip.js'
-import { generateEmptyLocalNodeBlocks } from '../test/generateEmptyLocalNodeBlocks.js'
 import { mine } from '../test/mine.js'
 import { sendTransaction } from '../wallet/sendTransaction.js'
 import { getTransaction } from './getTransaction.js'
@@ -24,11 +23,12 @@ test('default', async () => {
     to: sourceAccount.address,
   })
 
-  await mine(client, { numTxs: 1 })
+  await mine(client, { blocks: 5 })
 
   const tx = await getTransaction(client, { hash })
   expect(Object.keys(tx)).toMatchInlineSnapshot(`
     [
+      "accessList",
       "blockHash",
       "chainId",
       "contractCreated",
@@ -38,6 +38,8 @@ test('default', async () => {
       "gas",
       "gasPrice",
       "hash",
+      "maxFeePerGas",
+      "maxPriorityFeePerGas",
       "nonce",
       "r",
       "s",
@@ -48,31 +50,32 @@ test('default', async () => {
       "type",
       "v",
       "value",
+      "yParity",
     ]
   `)
-  expect(tx.type).toMatchInlineSnapshot(`"legacy"`)
+  expect(tx.type).toMatchInlineSnapshot(`"eip1559"`)
   expect(tx.chainId).toMatchInlineSnapshot('201029')
   expect(tx.data).toMatchInlineSnapshot(`"0x"`)
   expect(tx.to).toMatchInlineSnapshot(
-    `"NET201029:TYPE.USER:AAM085E78N2F8HY6C02U5TZ7VBJ6XREEF6A6STZJ3X"`,
+    `"net201029:aam085e78n2f8hy6c02u5tz7vbj6xreef6a6stzj3x"`,
   )
   expect(tx.from).toMatchInlineSnapshot(
-    `"NET201029:TYPE.USER:AAM085E78N2F8HY6C02U5TZ7VBJ6XREEF6A6STZJ3X"`,
+    `"net201029:aam085e78n2f8hy6c02u5tz7vbj6xreef6a6stzj3x"`,
   )
   expect(tx.hash).toMatchInlineSnapshot(
-    `"0x2544af3be3c64246d01e2c38372f34135a55baefa90477d5e70ab2296065416e"`,
+    `"0x0d3c872b0801f93ac11b28b080fdd046a26e46290bda8ff58fe67efb5ceb51ea"`,
   )
   expect(tx.nonce).toMatchInlineSnapshot('0')
   expect(tx.r).toMatchInlineSnapshot(
-    `"0xa3df516d1c0134073e2247d0e4004bcf9562f4cd0cba705ca04209d816c5b47c"`,
+    `"0xc8108634de5ffd802745a93b7a9bc72aa073786dfd539a083fbe21b15e309bef"`,
   )
   expect(tx.s).toMatchInlineSnapshot(
-    `"0x53ad709a9e8a35428c85de544d964bef07f15c20f0516c523e8aa5565eb27058"`,
+    `"0x30a19b22f00c724b50519a7c526872a4bbd30a314f90daa4bd90a470a4ecaa84"`,
   )
 })
 
 test('get transaction 1559', async () => {
-  await generateEmptyLocalNodeBlocks(client, { numBlocks: 10 })
+  await mine(client, { blocks: 10 })
   const maxFeePerGas = parseGDrip('1')
   const maxPriorityFeePerGas = parseGDrip('0.1')
   const hash = await sendTransaction(client, {
@@ -82,7 +85,7 @@ test('get transaction 1559', async () => {
     maxPriorityFeePerGas,
   })
 
-  await mine(client, { numTxs: 1 })
+  await mine(client, { blocks: 5 })
 
   const tx = await getTransaction(client, { hash })
 

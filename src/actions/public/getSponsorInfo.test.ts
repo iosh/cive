@@ -31,8 +31,8 @@ test('default', async () => {
       "availableStoragePoints": 0n,
       "sponsorBalanceForCollateral": 0n,
       "sponsorBalanceForGas": 0n,
-      "sponsorForCollateral": "NET201029:TYPE.NULL:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADWNF1HCG",
-      "sponsorForGas": "NET201029:TYPE.NULL:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADWNF1HCG",
+      "sponsorForCollateral": "net201029:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadwnf1hcg",
+      "sponsorForGas": "net201029:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadwnf1hcg",
       "sponsorGasBound": 0n,
       "usedStoragePoints": 0n,
     }
@@ -58,17 +58,17 @@ test('default', async () => {
     value: parseCFX('15'),
   })
 
-  await mine(client, { numTxs: 5 })
+  await mine(client, { blocks: 5 })
 
   expect(
     await GetSponsorInfo(client, { address: test20Address }),
   ).toMatchInlineSnapshot(`
     {
-      "availableStoragePoints": 0n,
-      "sponsorBalanceForCollateral": 15000000000000000000n,
+      "availableStoragePoints": 7680n,
+      "sponsorBalanceForCollateral": 7500000000000000000n,
       "sponsorBalanceForGas": 100000000000000000000n,
-      "sponsorForCollateral": "NET201029:TYPE.USER:AAM085E78N2F8HY6C02U5TZ7VBJ6XREEF6A6STZJ3X",
-      "sponsorForGas": "NET201029:TYPE.USER:AAM085E78N2F8HY6C02U5TZ7VBJ6XREEF6A6STZJ3X",
+      "sponsorForCollateral": "net201029:aam085e78n2f8hy6c02u5tz7vbj6xreef6a6stzj3x",
+      "sponsorForGas": "net201029:aam085e78n2f8hy6c02u5tz7vbj6xreef6a6stzj3x",
       "sponsorGasBound": 10000000000000000n,
       "usedStoragePoints": 0n,
     }
@@ -86,8 +86,8 @@ test('epochTag', async () => {
       "availableStoragePoints": 0n,
       "sponsorBalanceForCollateral": 0n,
       "sponsorBalanceForGas": 0n,
-      "sponsorForCollateral": "NET201029:TYPE.NULL:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADWNF1HCG",
-      "sponsorForGas": "NET201029:TYPE.NULL:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADWNF1HCG",
+      "sponsorForCollateral": "net201029:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadwnf1hcg",
+      "sponsorForGas": "net201029:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadwnf1hcg",
       "sponsorGasBound": 0n,
       "usedStoragePoints": 0n,
     }
@@ -102,8 +102,8 @@ test('epochTag', async () => {
       "availableStoragePoints": 0n,
       "sponsorBalanceForCollateral": 0n,
       "sponsorBalanceForGas": 0n,
-      "sponsorForCollateral": "NET201029:TYPE.NULL:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADWNF1HCG",
-      "sponsorForGas": "NET201029:TYPE.NULL:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADWNF1HCG",
+      "sponsorForCollateral": "net201029:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadwnf1hcg",
+      "sponsorForGas": "net201029:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadwnf1hcg",
       "sponsorGasBound": 0n,
       "usedStoragePoints": 0n,
     }
@@ -118,8 +118,8 @@ test('epochTag', async () => {
       "availableStoragePoints": 0n,
       "sponsorBalanceForCollateral": 0n,
       "sponsorBalanceForGas": 0n,
-      "sponsorForCollateral": "NET201029:TYPE.NULL:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADWNF1HCG",
-      "sponsorForGas": "NET201029:TYPE.NULL:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADWNF1HCG",
+      "sponsorForCollateral": "net201029:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadwnf1hcg",
+      "sponsorForGas": "net201029:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadwnf1hcg",
       "sponsorGasBound": 0n,
       "usedStoragePoints": 0n,
     }
@@ -131,11 +131,11 @@ test('epochTag', async () => {
     }),
   ).toMatchInlineSnapshot(`
     {
-      "availableStoragePoints": 0n,
-      "sponsorBalanceForCollateral": 15000000000000000000n,
+      "availableStoragePoints": 7680n,
+      "sponsorBalanceForCollateral": 7500000000000000000n,
       "sponsorBalanceForGas": 100000000000000000000n,
-      "sponsorForCollateral": "NET201029:TYPE.USER:AAM085E78N2F8HY6C02U5TZ7VBJ6XREEF6A6STZJ3X",
-      "sponsorForGas": "NET201029:TYPE.USER:AAM085E78N2F8HY6C02U5TZ7VBJ6XREEF6A6STZJ3X",
+      "sponsorForCollateral": "net201029:aam085e78n2f8hy6c02u5tz7vbj6xreef6a6stzj3x",
+      "sponsorForGas": "net201029:aam085e78n2f8hy6c02u5tz7vbj6xreef6a6stzj3x",
       "sponsorGasBound": 10000000000000000n,
       "usedStoragePoints": 0n,
     }
@@ -151,11 +151,11 @@ test('epochNumber', async () => {
     }),
   ).toMatchInlineSnapshot(`
     {
-      "availableStoragePoints": 0n,
-      "sponsorBalanceForCollateral": 15000000000000000000n,
+      "availableStoragePoints": 7680n,
+      "sponsorBalanceForCollateral": 7500000000000000000n,
       "sponsorBalanceForGas": 100000000000000000000n,
-      "sponsorForCollateral": "NET201029:TYPE.USER:AAM085E78N2F8HY6C02U5TZ7VBJ6XREEF6A6STZJ3X",
-      "sponsorForGas": "NET201029:TYPE.USER:AAM085E78N2F8HY6C02U5TZ7VBJ6XREEF6A6STZJ3X",
+      "sponsorForCollateral": "net201029:aam085e78n2f8hy6c02u5tz7vbj6xreef6a6stzj3x",
+      "sponsorForGas": "net201029:aam085e78n2f8hy6c02u5tz7vbj6xreef6a6stzj3x",
       "sponsorGasBound": 10000000000000000n,
       "usedStoragePoints": 0n,
     }
@@ -168,11 +168,11 @@ test('epochNumber', async () => {
     }),
   ).toMatchInlineSnapshot(`
     {
-      "availableStoragePoints": 0n,
-      "sponsorBalanceForCollateral": 15000000000000000000n,
+      "availableStoragePoints": 7680n,
+      "sponsorBalanceForCollateral": 7500000000000000000n,
       "sponsorBalanceForGas": 100000000000000000000n,
-      "sponsorForCollateral": "NET201029:TYPE.USER:AAM085E78N2F8HY6C02U5TZ7VBJ6XREEF6A6STZJ3X",
-      "sponsorForGas": "NET201029:TYPE.USER:AAM085E78N2F8HY6C02U5TZ7VBJ6XREEF6A6STZJ3X",
+      "sponsorForCollateral": "net201029:aam085e78n2f8hy6c02u5tz7vbj6xreef6a6stzj3x",
+      "sponsorForGas": "net201029:aam085e78n2f8hy6c02u5tz7vbj6xreef6a6stzj3x",
       "sponsorGasBound": 10000000000000000n,
       "usedStoragePoints": 0n,
     }

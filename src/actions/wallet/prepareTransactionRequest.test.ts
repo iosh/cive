@@ -44,10 +44,11 @@ test('default', async () => {
       "epochHeight": 0n,
       "from": "net201029:aam085e78n2f8hy6c02u5tz7vbj6xreef6a6stzj3x",
       "gas": 21000n,
-      "gasPrice": 1000000000n,
+      "maxFeePerGas": 1000000000n,
+      "maxPriorityFeePerGas": 0n,
       "storageLimit": 0n,
       "to": "net201029:aam085e78n2f8hy6c02u5tz7vbj6xreef6a6stzj3x",
-      "type": "legacy",
+      "type": "eip1559",
       "value": 1000000000000000000n,
     }
   `)
@@ -66,9 +67,7 @@ test('1559', async () => {
     to: sourceAccount.address,
     value: parseCFX('1'),
   })
-  expect(maxFeePerGas).toEqual(
-    (block.baseFeePerGas! * 120n) / 100n + maxPriorityFeePerGas!,
-  )
+  expect(maxFeePerGas).toEqual(block.baseFeePerGas! + maxPriorityFeePerGas!)
   expect(rest).toMatchInlineSnapshot(`
     {
       "accessList": undefined,

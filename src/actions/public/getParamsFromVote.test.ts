@@ -15,10 +15,10 @@ afterAll(async () => {
 test('default', async () => {
   expect(await getParamsFromVote(client)).toMatchInlineSnapshot(`
     {
-      "baseFeeShareProp": 0n,
+      "baseFeeShareProp": 1000000000000000000n,
       "interestRate": 40000n,
-      "powBaseReward": 0n,
-      "storagePointProp": 0n,
+      "powBaseReward": 2000000000000000000n,
+      "storagePointProp": 1000000000000000000n,
     }
   `)
 })
@@ -29,10 +29,10 @@ test('with epoch tag', async () => {
     await getParamsFromVote(client, { epochTag: 'earliest' }),
   ).toMatchInlineSnapshot(`
     {
-      "baseFeeShareProp": 0n,
+      "baseFeeShareProp": 1000000000000000000n,
       "interestRate": 40000n,
-      "powBaseReward": 0n,
-      "storagePointProp": 0n,
+      "powBaseReward": 2000000000000000000n,
+      "storagePointProp": 1000000000000000000n,
     }
   `)
 
@@ -40,10 +40,10 @@ test('with epoch tag', async () => {
     await getParamsFromVote(client, { epochTag: 'latest_checkpoint' }),
   ).toMatchInlineSnapshot(`
     {
-      "baseFeeShareProp": 0n,
+      "baseFeeShareProp": 1000000000000000000n,
       "interestRate": 40000n,
-      "powBaseReward": 0n,
-      "storagePointProp": 0n,
+      "powBaseReward": 2000000000000000000n,
+      "storagePointProp": 1000000000000000000n,
     }
   `)
 
@@ -51,67 +51,67 @@ test('with epoch tag', async () => {
     await getParamsFromVote(client, { epochTag: 'latest_confirmed' }),
   ).toMatchInlineSnapshot(`
     {
-      "baseFeeShareProp": 0n,
+      "baseFeeShareProp": 1000000000000000000n,
       "interestRate": 40000n,
-      "powBaseReward": 0n,
-      "storagePointProp": 0n,
+      "powBaseReward": 2000000000000000000n,
+      "storagePointProp": 1000000000000000000n,
     }
   `)
 
   expect(
     await getParamsFromVote(client, { epochTag: 'latest_state' }),
   ).toMatchInlineSnapshot(`
-        {
-          "baseFeeShareProp": 0n,
-          "interestRate": 40000n,
-          "powBaseReward": 0n,
-          "storagePointProp": 0n,
-        }
-      `)
+    {
+      "baseFeeShareProp": 1000000000000000000n,
+      "interestRate": 40000n,
+      "powBaseReward": 2000000000000000000n,
+      "storagePointProp": 1000000000000000000n,
+    }
+  `)
 })
 
 test('with epoch number', async () => {
   expect(
     await getParamsFromVote(client, { epochNumber: 0n }),
   ).toMatchInlineSnapshot(`
-        {
-          "baseFeeShareProp": 0n,
-          "interestRate": 40000n,
-          "powBaseReward": 0n,
-          "storagePointProp": 0n,
-        }
-      `)
+    {
+      "baseFeeShareProp": 1000000000000000000n,
+      "interestRate": 40000n,
+      "powBaseReward": 2000000000000000000n,
+      "storagePointProp": 1000000000000000000n,
+    }
+  `)
 
   expect(
     await getParamsFromVote(client, { epochNumber: 1n }),
   ).toMatchInlineSnapshot(`
-        {
-          "baseFeeShareProp": 0n,
-          "interestRate": 40000n,
-          "powBaseReward": 0n,
-          "storagePointProp": 0n,
-        }
-      `)
+    {
+      "baseFeeShareProp": 1000000000000000000n,
+      "interestRate": 40000n,
+      "powBaseReward": 2000000000000000000n,
+      "storagePointProp": 1000000000000000000n,
+    }
+  `)
 
   expect(
     await getParamsFromVote(client, { epochNumber: 10n }),
   ).toMatchInlineSnapshot(`
-        {
-          "baseFeeShareProp": 0n,
-          "interestRate": 40000n,
-          "powBaseReward": 0n,
-          "storagePointProp": 0n,
-        }
-      `)
+    {
+      "baseFeeShareProp": 1000000000000000000n,
+      "interestRate": 40000n,
+      "powBaseReward": 2000000000000000000n,
+      "storagePointProp": 1000000000000000000n,
+    }
+  `)
 
   expect(
     await getParamsFromVote(client, { epochNumber: 50n }),
   ).toMatchInlineSnapshot(`
-        {
-          "baseFeeShareProp": 0n,
-          "interestRate": 40000n,
-          "powBaseReward": 0n,
-          "storagePointProp": 0n,
-        }
-      `)
+    {
+      "baseFeeShareProp": 1000000000000000000n,
+      "interestRate": 40000n,
+      "powBaseReward": 2000000000000000000n,
+      "storagePointProp": 1000000000000000000n,
+    }
+  `)
 })

@@ -25,7 +25,7 @@ test('default', async () => {
     value: 0n,
   })
 
-  await mine(client, { numTxs: 1 })
+  await mine(client, { blocks: 5 })
   expect(
     await getTxPoolNextNonce(client, { address: sourceAccount.address }),
   ).toMatchInlineSnapshot('1')

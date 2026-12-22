@@ -14,7 +14,6 @@ import {
 import { getNextNonce, simulateContract } from '../../actions/index.js'
 import { create2FactoryAddress } from '../../constants/contract.js'
 import { encodeDeployData } from '../abi/encodeDeployData.js'
-import { wait } from '../wait.js'
 import { getContractAddress } from './getContractAddress.js'
 import { hexAddressToBase32 } from './hexAddressToBase32.js'
 
@@ -25,7 +24,6 @@ const client = devConflux.getClient({
 
 beforeAll(async () => {
   await devConflux.start()
-  await wait(1000)
 })
 
 afterAll(async () => {
@@ -41,7 +39,6 @@ describe('create', () => {
       bytecode: Simple.bytecode,
       nonce,
       networkId: accounts[0].netId,
-      verbose: true,
     })
 
     const { contractCreated } = await deploySimple(client)
@@ -60,7 +57,6 @@ describe('create', () => {
       }),
       nonce,
       networkId: accounts[0].netId,
-      verbose: true,
     })
 
     const { contractCreated } = await deployTest20(client)
@@ -80,7 +76,6 @@ describe('create', () => {
       }),
       nonce,
       networkId: accounts[0].netId,
-      verbose: true,
     })
 
     const { contractCreated } = await deployTest721(client)

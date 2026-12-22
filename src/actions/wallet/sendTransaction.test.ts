@@ -34,7 +34,7 @@ test('default local account', async () => {
     }),
   ).toBeDefined()
 
-  await mine(client, { numTxs: 1 })
+  await mine(client, { blocks: 5 })
 
   expect(
     await getBalance(client, { address: targetAccount.base32Address }),

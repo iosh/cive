@@ -46,7 +46,7 @@ beforeAll(async () => {
 afterAll(async () => {
   await devConflux.stop()
 })
-beforeEach(async () => await mine(client, { numTxs: 10 }))
+beforeEach(async () => await mine(client, { blocks: 5 }))
 
 const event = {
   default: {
@@ -156,7 +156,7 @@ test('pending txns', async () => {
   assertType<Hash[]>(hashes)
   expect(hashes.length).toBe(2)
 
-  await mine(client, { numTxs: 2 })
+  await mine(client, { blocks: 5 })
 
   hashes = await getFilterChanges(client, { filter })
   expect(hashes.length).toBe(0)
@@ -213,7 +213,7 @@ describe('contract events', () => {
       functionName: 'approve',
       args: [accounts[1].base32Address, parseUnits('1', 18)],
     })
-    await mine(client, { numTxs: 3 })
+    await mine(client, { blocks: 5 })
 
     const logs = await getFilterChanges(client, {
       filter,
@@ -229,6 +229,13 @@ describe('contract events', () => {
   })
 
   test('args: fromBlock/toBlock', async () => {
+    const block = await getBlock(client)
+    const filter = await createContractEventFilter(client, {
+      abi: Test20.abi,
+      eventName: 'Transfer',
+      fromBlock: block.blockNumber,
+      toBlock: block.blockNumber + 10n,
+    })
     for (let i = 0; i < 50; i++) {
       await writeContract(client, {
         address: Test20Address!,
@@ -237,15 +244,7 @@ describe('contract events', () => {
         args: [accounts[1].base32Address, parseUnits('1', 18)],
       })
     }
-    const block = await getBlock(client)
-    await mine(client, { numTxs: 50 })
-    const blockNew = await getBlock(client)
-    const filter = await createContractEventFilter(client, {
-      abi: Test20.abi,
-      eventName: 'Transfer',
-      fromBlock: blockNew.blockNumber,
-      toBlock: block.blockNumber,
-    })
+    await mine(client, { blocks: 5 })
 
     const logs = await getFilterChanges(client, { filter })
 
@@ -271,7 +270,7 @@ describe('events', () => {
       functionName: 'transfer',
       args: [accounts[1].base32Address, parseUnits('1', 18)],
     })
-    await mine(client, { numTxs: 2 })
+    await mine(client, { blocks: 5 })
     let logs = await getFilterChanges(client, { filter })
     assertType<Log[]>(logs)
     expect(logs.length).toBe(2)
@@ -283,7 +282,7 @@ describe('events', () => {
       functionName: 'transfer',
       args: [accounts[1].base32Address, parseUnits('1', 18)],
     })
-    await mine(client)
+    await mine(client, { blocks: 5 })
     logs = await getFilterChanges(client, { filter })
     expect(logs.length).toBe(1)
   })
@@ -304,7 +303,7 @@ describe('events', () => {
       functionName: 'transfer',
       args: [accounts[1].base32Address, parseUnits('1', 18)],
     })
-    await mine(client, { numTxs: 2 })
+    await mine(client, { blocks: 5 })
 
     let logs = await getFilterChanges(client, { filter })
 
@@ -326,7 +325,7 @@ describe('events', () => {
       functionName: 'transfer',
       args: [accounts[1].base32Address, parseUnits('1', 18)],
     })
-    await mine(client)
+    await mine(client, { blocks: 5 })
 
     logs = await getFilterChanges(client, { filter })
     expect(logs.length).toBe(1)

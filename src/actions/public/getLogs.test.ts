@@ -40,7 +40,7 @@ afterAll(async () => {
   await devConflux.stop()
 })
 
-beforeEach(async () => await mine(client, { numTxs: 10 }))
+beforeEach(async () => await mine(client, { blocks: 5 }))
 const event = {
   default: {
     inputs: [
@@ -146,7 +146,7 @@ describe('events', () => {
       functionName: 'transfer',
       args: [accounts[1].base32Address, 1n],
     })
-    await mine(client, { numTxs: 2 })
+    await mine(client, { blocks: 5 })
 
     const logs = await getLogs(client, {
       fromEpoch: block.epochNumber,
@@ -170,7 +170,7 @@ describe('events', () => {
       functionName: 'transfer',
       args: [accounts[1].base32Address, 1n],
     })
-    await mine(client, { numTxs: 2 })
+    await mine(client, { blocks: 5 })
 
     const logs = await getLogs(client, {
       event: event.default,
@@ -202,7 +202,7 @@ describe('events', () => {
       args: [accounts[1].base32Address, 1n],
     })
 
-    await mine(client, { numTxs: 2 })
+    await mine(client, { blocks: 5 })
 
     const logs = await getLogs(client, {
       events: [event.default, event.approve] as const,

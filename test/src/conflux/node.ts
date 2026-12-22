@@ -1,7 +1,9 @@
 import {
-  type Config,
-  type CreateServerReturnType,
-  createServer,
+  type ListenOptions,
+  type Listener,
+  type Node,
+  type NodeConfig,
+  createNode as createXcfxNode,
 } from '@xcfx/node'
 import {
   TEST_CHAIN_ID,
@@ -9,46 +11,52 @@ import {
   TEST_GENESIS_SECRETS,
 } from '../constants.js'
 
-export type NodeOptions = {
-  httpPort: number
-  wsPort: number
-  udpAndTcpPort: number
-  config?: Config
-}
+export let currentNode: Node | null = null
+export let currentListener: Listener | null = null
 
-export const DockerImageName = 'confluxchain/conflux-rust:2.4.0'
+export async function createNode(config?: NodeConfig): Promise<Node> {
+  if (currentNode) {
+    await remove()
+  }
 
-export let currentNode: CreateServerReturnType | null = null
-
-export async function createNode({
-  httpPort,
-  wsPort,
-  udpAndTcpPort,
-}: NodeOptions) {
-  const node = await createServer({
-    // log: true,
-    nodeType: 'full',
-    jsonrpcHttpPort: httpPort,
-    jsonrpcWsPort: wsPort,
+  const node = await createXcfxNode({
     chainId: TEST_CHAIN_ID,
-    evmChainId: TEST_EVM_CHAIN_ID,
-    devPackTxImmediately: false,
-    genesisSecrets: TEST_GENESIS_SECRETS,
-    tcpPort: udpAndTcpPort,
-    udpPort: udpAndTcpPort,
-    pollLifetimeInSeconds: 20,
-    getLogsFilterMaxLimit: 500,
-    // logConf: path.join(__dirname, './log.yaml'),
-    // logLevel: 'debug',
+    espaceChainId: TEST_EVM_CHAIN_ID,
+    mining: { mode: 'manual' },
+    accounts: {
+      privateKeys: TEST_GENESIS_SECRETS,
+      balance: '10000000000000000000000',
+    },
+    ...config,
   })
 
-  await node.start()
   currentNode = node
+  return node
 }
 
-export async function remove() {
+export async function listenNode(
+  options: ListenOptions = { core: 0, espace: false },
+): Promise<{ http: string; ws: string }> {
+  if (!currentNode) {
+    throw new Error('Local xcfx node has not been started')
+  }
+  if (!currentListener) {
+    currentListener = await currentNode.listen(options)
+  }
+  const core = currentListener.urls.core
+  if (!core) {
+    throw new Error('Core Space listener URL is not available')
+  }
+  return core
+}
+
+export async function remove(): Promise<void> {
+  if (currentListener) {
+    await currentListener.close()
+    currentListener = null
+  }
   if (currentNode) {
-    await currentNode.stop()
+    await currentNode.close()
     currentNode = null
   }
 }

@@ -10,7 +10,6 @@ import {
 } from 'vitest'
 import { devConflux } from '~test/src/conflux/client.js'
 import { mine } from '../../actions/test/mine.js'
-import { wait } from '../../utils/wait.js'
 import { createClient } from '../createClient.js'
 import { webSocket } from './webSocket.js'
 
@@ -230,6 +229,7 @@ describe('webSocket transport (integration with local Conflux node)', () => {
 
   beforeAll(async () => {
     await devConflux.start()
+    await devConflux.listen()
   })
 
   afterAll(async () => {
@@ -273,7 +273,8 @@ describe('webSocket transport (integration with local Conflux node)', () => {
 
       const countBeforeMine = epochs.length
       await mine(httpClient, { blocks: 1 })
-      await wait(150)
+      // Round-trip on the same WebSocket connection flushes any in-flight frames
+      await wsClient.request({ method: 'cfx_epochNumber' })
       expect(epochs.length).toBe(countBeforeMine)
     } finally {
       await unsubscribe?.()

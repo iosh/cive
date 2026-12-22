@@ -8,7 +8,6 @@ catalog:
   typescript: ^7.1.2
 linkWorkspacePackages: true
 overrides:
-  '@xcfx/node@0.8.0>cive': 'workspace:^0.8.1'
   'vocs@2.14.1>remark-mdx-frontmatter': '^6.0.0'
 allowBuilds:
   '@biomejs/biome': false

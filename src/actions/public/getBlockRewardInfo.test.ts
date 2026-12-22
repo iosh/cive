@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, test } from 'vitest'
 import { devConflux } from '~test/src/conflux/client.js'
-import { generateEmptyLocalNodeBlocks } from '../test/generateEmptyLocalNodeBlocks.js'
+import { mine } from '../test/mine.js'
 import { getBlock } from './getBlock.js'
 import { getBlockRewardInfo } from './getBlockRewardInfo.js'
 
@@ -14,7 +14,7 @@ afterAll(async () => {
 })
 
 test('default', async () => {
-  await generateEmptyLocalNodeBlocks(client, { numBlocks: 30 })
+  await mine(client, { blocks: 30 })
   const block = await getBlock(client, { epochTag: 'latest_mined' })
 
   const result = await getBlockRewardInfo(client, {

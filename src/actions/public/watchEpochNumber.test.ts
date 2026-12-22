@@ -1,4 +1,12 @@
-import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest'
+import {
+  afterAll,
+  beforeAll,
+  describe,
+  expect,
+  onTestFinished,
+  test,
+  vi,
+} from 'vitest'
 import { devConflux } from '~test/src/conflux/client.js'
 
 import { createClient } from '../../clients/createClient.js'
@@ -11,6 +19,7 @@ import {
 } from './watchEpochNumber.js'
 
 const client = devConflux.getClient()
+
 beforeAll(async () => {
   await devConflux.start()
 })
@@ -25,19 +34,15 @@ describe('poll', () => {
     const unwatch = watchEpochNumber(client, {
       onEpochNumber: (epochNumber) => epochNumbers.push(epochNumber),
       poll: true,
-      pollingInterval: 100,
+      pollingInterval: 10,
     })
-    await wait(110)
-    await mine(client, { blocks: 1 })
-    await wait(110)
-    await mine(client, { blocks: 1 })
-    await wait(110)
-    await mine(client, { blocks: 1 })
-    await wait(110)
-    await mine(client, { blocks: 1 })
-    await wait(110)
-    await mine(client, { blocks: 1 })
-    await wait(110)
+    onTestFinished(unwatch)
+
+    await expect.poll(() => epochNumbers.length, { interval: 10 }).toBe(1)
+    for (let i = 1; i <= 5; i++) {
+      await mine(client, { blocks: 1 })
+      await expect.poll(() => epochNumbers.length, { interval: 10 }).toBe(i + 1)
+    }
     unwatch()
     expect(epochNumbers).toMatchInlineSnapshot(`
       [
@@ -54,16 +59,16 @@ describe('poll', () => {
   test('epoch tag', async () => {
     const epochNumbers: OnEpochNumberParameter[] = []
     const unwatch = watchEpochNumber(client, {
-      onEpochNumber: (epochNumber) => {
-        epochNumbers.push(epochNumber)
-      },
+      onEpochNumber: (epochNumber) => epochNumbers.push(epochNumber),
       poll: true,
-      pollingInterval: 100,
+      pollingInterval: 10,
       epochTag: 'earliest',
     })
-    await wait(110)
+    onTestFinished(unwatch)
+
+    await expect.poll(() => epochNumbers.length, { interval: 10 }).toBe(1)
     await mine(client, { blocks: 1 })
-    await wait(110)
+    await expect.poll(() => epochNumbers.length, { interval: 10 }).toBe(2)
     unwatch()
     expect(epochNumbers).toMatchInlineSnapshot(`
       [
@@ -78,14 +83,16 @@ describe('poll', () => {
     const unwatch = watchEpochNumber(client, {
       emitMissed: true,
       onEpochNumber: (epochNumber) => epochNumbers.push(epochNumber),
-      pollingInterval: 100,
+      pollingInterval: 10,
       poll: true,
     })
-    await wait(110)
+    onTestFinished(unwatch)
+
+    await expect.poll(() => epochNumbers.length, { interval: 10 }).toBe(1)
     await mine(client, { blocks: 3 })
-    await wait(110)
+    await expect.poll(() => epochNumbers.length, { interval: 10 }).toBe(4)
     await mine(client, { blocks: 1 })
-    await wait(110)
+    await expect.poll(() => epochNumbers.length, { interval: 10 }).toBe(5)
     unwatch()
     expect(epochNumbers).toMatchInlineSnapshot(`
       [
@@ -103,18 +110,16 @@ describe('poll', () => {
     const unwatch = watchEpochNumber(client, {
       emitOnBegin: true,
       onEpochNumber: (epochNumber) => epochNumbers.push(epochNumber),
-      pollingInterval: 100,
+      pollingInterval: 10,
       poll: true,
     })
-    await wait(110)
-    await mine(client, { blocks: 1 })
-    await wait(110)
-    await mine(client, { blocks: 1 })
-    await wait(110)
-    await mine(client, { blocks: 1 })
-    await wait(110)
-    await mine(client, { blocks: 1 })
-    await wait(110)
+    onTestFinished(unwatch)
+
+    await expect.poll(() => epochNumbers.length, { interval: 10 }).toBe(1)
+    for (let i = 1; i <= 4; i++) {
+      await mine(client, { blocks: 1 })
+      await expect.poll(() => epochNumbers.length, { interval: 10 }).toBe(i + 1)
+    }
     unwatch()
     expect(epochNumbers).toMatchInlineSnapshot(`
       [
@@ -129,20 +134,21 @@ describe('poll', () => {
 
   test('pollingInterval', async () => {
     const client_2 = devConflux.getClient({
-      pollingInterval: 200,
+      pollingInterval: 20,
     })
 
     const epochNumbers: OnEpochNumberParameter[] = []
-
     const unwatch = watchEpochNumber(client_2, {
       onEpochNumber: (epochNumber) => epochNumbers.push(epochNumber),
       poll: true,
     })
-    await wait(210)
+    onTestFinished(unwatch)
+
+    await expect.poll(() => epochNumbers.length, { interval: 10 }).toBe(1)
     await mine(client_2, { blocks: 1 })
-    await wait(210)
+    await expect.poll(() => epochNumbers.length, { interval: 10 }).toBe(2)
     await mine(client_2, { blocks: 1 })
-    await wait(210)
+    await expect.poll(() => epochNumbers.length, { interval: 10 }).toBe(3)
     unwatch()
 
     expect(epochNumbers).toMatchInlineSnapshot(`
@@ -156,20 +162,18 @@ describe('poll', () => {
 
   test('http transport', async () => {
     const epochNumbers: OnEpochNumberParameter[] = []
-
     const unwatch = watchEpochNumber(client, {
       onEpochNumber: (epochNumber) => epochNumbers.push(epochNumber),
       poll: true,
-      pollingInterval: 100,
+      pollingInterval: 10,
     })
+    onTestFinished(unwatch)
 
-    await wait(110)
-    await mine(client, { blocks: 1 })
-    await wait(110)
-    await mine(client, { blocks: 1 })
-    await wait(110)
-    await mine(client, { blocks: 1 })
-    await wait(110)
+    await expect.poll(() => epochNumbers.length, { interval: 10 }).toBe(1)
+    for (let i = 1; i <= 3; i++) {
+      await mine(client, { blocks: 1 })
+      await expect.poll(() => epochNumbers.length, { interval: 10 }).toBe(i + 1)
+    }
     unwatch()
     expect(epochNumbers).toMatchInlineSnapshot(`
       [
@@ -183,17 +187,19 @@ describe('poll', () => {
 
   test('does not emit when no new incoming epoch', async () => {
     const epochNumbers: OnEpochNumberParameter[] = []
-
     const unwatch = watchEpochNumber(client, {
       onEpochNumber: (epochNumber) => epochNumbers.push(epochNumber),
       poll: true,
-      pollingInterval: 100,
+      pollingInterval: 10,
     })
-    await wait(110)
+    onTestFinished(unwatch)
+
+    await expect.poll(() => epochNumbers.length, { interval: 10 }).toBe(1)
     await mine(client, { blocks: 1 })
-    await wait(110)
+    await expect.poll(() => epochNumbers.length, { interval: 10 }).toBe(2)
     await mine(client, { blocks: 1 })
-    await wait(110)
+    await expect.poll(() => epochNumbers.length, { interval: 10 }).toBe(3)
+    await wait(40)
     unwatch()
     expect(epochNumbers).toMatchInlineSnapshot(`
       [
@@ -210,13 +216,15 @@ describe('poll', () => {
     let unwatch = watchEpochNumber(client, {
       onEpochNumber: (epochNumber) => epochNumbers.push(epochNumber),
       poll: true,
-      pollingInterval: 100,
+      pollingInterval: 10,
     })
-    await wait(110)
+    onTestFinished(() => unwatch())
+
+    await expect.poll(() => epochNumbers.length, { interval: 10 }).toBe(1)
     await mine(client, { blocks: 1 })
-    await wait(110)
+    await expect.poll(() => epochNumbers.length, { interval: 10 }).toBe(2)
     await mine(client, { blocks: 1 })
-    await wait(110)
+    await expect.poll(() => epochNumbers.length, { interval: 10 }).toBe(3)
     unwatch()
     expect(epochNumbers).toMatchInlineSnapshot(`
       [
@@ -225,18 +233,19 @@ describe('poll', () => {
         23n,
       ]
     `)
-    epochNumbers = []
 
+    epochNumbers = []
     unwatch = watchEpochNumber(client, {
       onEpochNumber: (epochNumber) => epochNumbers.push(epochNumber),
       poll: true,
-      pollingInterval: 100,
+      pollingInterval: 10,
     })
-    await wait(110)
+
+    await expect.poll(() => epochNumbers.length, { interval: 10 }).toBe(1)
     await mine(client, { blocks: 1 })
-    await wait(110)
+    await expect.poll(() => epochNumbers.length, { interval: 10 }).toBe(2)
     await mine(client, { blocks: 1 })
-    await wait(110)
+    await expect.poll(() => epochNumbers.length, { interval: 10 }).toBe(3)
     unwatch()
     expect(epochNumbers).toMatchInlineSnapshot(`
       [
@@ -252,23 +261,29 @@ describe('poll', () => {
     let unwatch1 = watchEpochNumber(client, {
       onEpochNumber: (epochNumber) => epochNumbers.push(epochNumber),
       poll: true,
-      pollingInterval: 100,
+      pollingInterval: 10,
     })
     let unwatch2 = watchEpochNumber(client, {
       onEpochNumber: (epochNumber) => epochNumbers.push(epochNumber),
       poll: true,
-      pollingInterval: 100,
+      pollingInterval: 10,
     })
     let unwatch3 = watchEpochNumber(client, {
       onEpochNumber: (epochNumber) => epochNumbers.push(epochNumber),
       poll: true,
-      pollingInterval: 100,
+      pollingInterval: 10,
     })
-    await wait(110)
+    onTestFinished(() => {
+      unwatch1()
+      unwatch2()
+      unwatch3()
+    })
+
+    await expect.poll(() => epochNumbers.length, { interval: 10 }).toBe(3)
     await mine(client, { blocks: 1 })
-    await wait(110)
+    await expect.poll(() => epochNumbers.length, { interval: 10 }).toBe(6)
     await mine(client, { blocks: 1 })
-    await wait(110)
+    await expect.poll(() => epochNumbers.length, { interval: 10 }).toBe(9)
 
     unwatch1()
     unwatch2()
@@ -288,27 +303,27 @@ describe('poll', () => {
     `)
 
     epochNumbers = []
-
     unwatch1 = watchEpochNumber(client, {
       onEpochNumber: (epochNumber) => epochNumbers.push(epochNumber),
       poll: true,
-      pollingInterval: 100,
+      pollingInterval: 10,
     })
     unwatch2 = watchEpochNumber(client, {
       onEpochNumber: (epochNumber) => epochNumbers.push(epochNumber),
       poll: true,
-      pollingInterval: 100,
+      pollingInterval: 10,
     })
     unwatch3 = watchEpochNumber(client, {
       onEpochNumber: (epochNumber) => epochNumbers.push(epochNumber),
       poll: true,
-      pollingInterval: 100,
+      pollingInterval: 10,
     })
-    await wait(110)
+
+    await expect.poll(() => epochNumbers.length, { interval: 10 }).toBe(3)
     await mine(client, { blocks: 1 })
-    await wait(110)
+    await expect.poll(() => epochNumbers.length, { interval: 10 }).toBe(6)
     await mine(client, { blocks: 1 })
-    await wait(110)
+    await expect.poll(() => epochNumbers.length, { interval: 10 }).toBe(9)
 
     unwatch1()
     unwatch2()
@@ -334,16 +349,20 @@ describe('poll', () => {
     const unwatch = watchEpochNumber(client, {
       onEpochNumber: (epochNumber) => epochNumbers.push(epochNumber),
       poll: true,
-      pollingInterval: 100,
+      pollingInterval: 10,
     })
     unwatch()
     await mine(client, { blocks: 1 })
-    await wait(110)
+    await wait(40)
     expect(epochNumbers).toMatchInlineSnapshot('[]')
   })
 })
 
 describe('subscribe', () => {
+  beforeAll(async () => {
+    await devConflux.listen()
+  })
+
   test('default (webSocket cfx_subscribe epochs)', async () => {
     const wsClient = createClient({
       chain: devConflux.chain,

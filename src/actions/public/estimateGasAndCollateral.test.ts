@@ -5,7 +5,7 @@ import { accounts, getTestAccount } from '~test/src/constants.js'
 import { privateKeyToAccount } from '../../accounts/privateKeyToAccount.js'
 import { parseCFX } from '../../utils/unit/parseCFX.js'
 import { parseGDrip } from '../../utils/unit/parseGDrip.js'
-import { generateEmptyLocalNodeBlocks } from '../test/generateEmptyLocalNodeBlocks.js'
+import { mine } from '../test/mine.js'
 import { estimateGasAndCollateral } from './estimateGasAndCollateral.js'
 
 const sourceAccount = getTestAccount(accounts[0])
@@ -14,7 +14,7 @@ const client = devConflux.getClient()
 beforeAll(async () => {
   await devConflux.start()
 
-  await generateEmptyLocalNodeBlocks(client, { numBlocks: 10 })
+  await mine(client, { blocks: 10 })
 })
 
 afterAll(async () => {
@@ -77,8 +77,8 @@ test('args: data', async () => {
     }),
   ).toMatchInlineSnapshot(`
     {
-      "gasLimit": 21512n,
-      "gasUsed": 21512n,
+      "gasLimit": 21500n,
+      "gasUsed": 21500n,
       "storageCollateralized": 0n,
     }
   `)
@@ -181,8 +181,8 @@ describe('local account', () => {
       }),
     ).toMatchInlineSnapshot(`
       {
-        "gasLimit": 53512n,
-        "gasUsed": 53512n,
+        "gasLimit": 53202n,
+        "gasUsed": 53202n,
         "storageCollateralized": 0n,
       }
     `)

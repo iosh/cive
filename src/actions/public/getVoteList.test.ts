@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, test } from 'vitest'
 import { devConflux } from '~test/src/conflux/client.js'
 import { accounts, getTestAccount } from '~test/src/constants.js'
-import { generateEmptyLocalNodeBlocks } from '../test/generateEmptyLocalNodeBlocks.js'
+import { mine } from '../test/mine.js'
 import { getVoteList } from './getVoteList.js'
 
 const client = devConflux.getClient()
@@ -22,7 +22,7 @@ test('default', async () => {
 })
 
 test('epochNumber', async () => {
-  await generateEmptyLocalNodeBlocks(client, { numBlocks: 10 })
+  await mine(client, { blocks: 10 })
 
   expect(
     await getVoteList(client, {

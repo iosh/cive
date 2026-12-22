@@ -3,13 +3,13 @@ import { devConflux } from '~test/src/conflux/client.js'
 import { accounts } from '~test/src/constants.js'
 
 import type { EIP1193RequestFn } from '../../types/eip1193.js'
-import { generateEmptyLocalNodeBlocks } from '../test/generateEmptyLocalNodeBlocks.js'
+import { mine } from '../test/mine.js'
 import { createEventFilter } from './createEventFilter.js'
 
 const client = devConflux.getClient()
 beforeAll(async () => {
   await devConflux.start()
-  await generateEmptyLocalNodeBlocks(client, { numBlocks: 10 })
+  await mine(client, { blocks: 10 })
 })
 
 afterAll(async () => {

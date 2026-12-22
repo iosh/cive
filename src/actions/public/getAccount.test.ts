@@ -20,8 +20,8 @@ test('default', async () => {
   ).toMatchInlineSnapshot(`
     {
       "accumulatedInterestReturn": 0n,
-      "address": "NET201029:TYPE.USER:AAM085E78N2F8HY6C02U5TZ7VBJ6XREEF6A6STZJ3X",
-      "admin": "NET201029:TYPE.NULL:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADWNF1HCG",
+      "address": "net201029:aam085e78n2f8hy6c02u5tz7vbj6xreef6a6stzj3x",
+      "admin": "net201029:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadwnf1hcg",
       "balance": 10000000000000000000000n,
       "codeHash": "0xc5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470",
       "collateralForStorage": 0n,
@@ -34,8 +34,8 @@ test('default', async () => {
   ).toMatchInlineSnapshot(`
     {
       "accumulatedInterestReturn": 0n,
-      "address": "NET201029:TYPE.USER:AAMX7S8G19HS0ZG2793WKV6BFEFKMNG0BUBDY0TXAA",
-      "admin": "NET201029:TYPE.NULL:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADWNF1HCG",
+      "address": "net201029:aamx7s8g19hs0zg2793wkv6bfefkmng0bubdy0txaa",
+      "admin": "net201029:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadwnf1hcg",
       "balance": 10000000000000000000000n,
       "codeHash": "0xc5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470",
       "collateralForStorage": 0n,

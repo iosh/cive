@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, test } from 'vitest'
 import { devConflux } from '~test/src/conflux/client.js'
-import { generateEmptyLocalNodeBlocks } from '../test/generateEmptyLocalNodeBlocks.js'
-import { generateLocalNodeBlock } from '../test/generateLocalNodeBlock.js'
+import { mine } from '../test/mine.js'
+import { getBestBlockHash } from './getBestBlockHash.js'
 import { getBlock } from './getBlock.js'
 import { getBlockByHashWithPivotAssumption } from './getBlockByHashWithPivotAssumption.js'
 
@@ -15,15 +15,12 @@ afterAll(async () => {
 })
 
 test('default', async () => {
-  await generateEmptyLocalNodeBlocks(client, { numBlocks: 10 })
-  const blockHash = await generateLocalNodeBlock(client, {
-    numTxs: 0,
-    blockSizeLimit: 1024,
-  })
-  const block = await getBlock(client, { blockHash: blockHash })
+  await mine(client, { blocks: 11 })
+  const blockHash = await getBestBlockHash(client)
+  const block = await getBlock(client, { blockHash })
 
   const result = await getBlockByHashWithPivotAssumption(client, {
-    blockHash: blockHash,
+    blockHash,
     assumedPivotHash: blockHash,
     epochNumber: block.epochNumber,
   })

@@ -6,6 +6,7 @@ import {
 } from '~cive/actions/wallet/deployContract.js'
 import type { Client } from '~cive/clients/createClient.js'
 import type { Transport } from '~cive/clients/transports/index.js'
+import { deferredStateEpochCount } from '~cive/constants/epoch.js'
 import type { Abi } from '~cive/index.js'
 import type { Account } from '~cive/types/account.js'
 import type { Chain } from '~cive/types/chain.js'
@@ -23,7 +24,7 @@ export async function deploy<const abi extends Abi | readonly unknown[]>(
   const hash = await deployContract(client, {
     ...args,
   } as any)
-  await mine(client, { numTxs: 1 })
+  await mine(client, { blocks: deferredStateEpochCount })
   const { contractCreated } = await getTransactionReceipt(client, {
     hash,
   })

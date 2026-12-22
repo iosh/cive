@@ -25,7 +25,7 @@ test('default', async () => {
   expect(
     await getAdmin(client, { address: contractCreated! }),
   ).toMatchInlineSnapshot(
-    `"NET201029:TYPE.USER:AAM085E78N2F8HY6C02U5TZ7VBJ6XREEF6A6STZJ3X"`,
+    `"net201029:aam085e78n2f8hy6c02u5tz7vbj6xreef6a6stzj3x"`,
   )
 })
 
@@ -51,7 +51,7 @@ test('args epoch tag', async () => {
       epochTag: 'latest_confirmed',
     }),
   ).toMatchInlineSnapshot(
-    `"NET201029:TYPE.USER:AAM085E78N2F8HY6C02U5TZ7VBJ6XREEF6A6STZJ3X"`,
+    `"net201029:aam085e78n2f8hy6c02u5tz7vbj6xreef6a6stzj3x"`,
   )
 
   expect(
@@ -60,7 +60,7 @@ test('args epoch tag', async () => {
       epochTag: 'latest_state',
     }),
   ).toMatchInlineSnapshot(
-    `"NET201029:TYPE.USER:AAM085E78N2F8HY6C02U5TZ7VBJ6XREEF6A6STZJ3X"`,
+    `"net201029:aam085e78n2f8hy6c02u5tz7vbj6xreef6a6stzj3x"`,
   )
 })
 
@@ -81,7 +81,7 @@ test('args epoch number', async () => {
       epochNumber: block.blockNumber + 10n,
     }),
   ).toMatchInlineSnapshot(
-    `"NET201029:TYPE.USER:AAM085E78N2F8HY6C02U5TZ7VBJ6XREEF6A6STZJ3X"`,
+    `"net201029:aam085e78n2f8hy6c02u5tz7vbj6xreef6a6stzj3x"`,
   )
 
   expect(
@@ -90,7 +90,7 @@ test('args epoch number', async () => {
       epochNumber: block.blockNumber + 20n,
     }),
   ).toMatchInlineSnapshot(
-    `"NET201029:TYPE.USER:AAM085E78N2F8HY6C02U5TZ7VBJ6XREEF6A6STZJ3X"`,
+    `"net201029:aam085e78n2f8hy6c02u5tz7vbj6xreef6a6stzj3x"`,
   )
 
   expect(
@@ -99,7 +99,7 @@ test('args epoch number', async () => {
       epochNumber: block.blockNumber + 50n,
     }),
   ).toMatchInlineSnapshot(
-    `"NET201029:TYPE.USER:AAM085E78N2F8HY6C02U5TZ7VBJ6XREEF6A6STZJ3X"`,
+    `"net201029:aam085e78n2f8hy6c02u5tz7vbj6xreef6a6stzj3x"`,
   )
 
   expect(
@@ -108,6 +108,6 @@ test('args epoch number', async () => {
       epochNumber: block.blockNumber + 100n,
     }),
   ).toMatchInlineSnapshot(
-    `"NET201029:TYPE.USER:AAM085E78N2F8HY6C02U5TZ7VBJ6XREEF6A6STZJ3X"`,
+    `"net201029:aam085e78n2f8hy6c02u5tz7vbj6xreef6a6stzj3x"`,
   )
 })

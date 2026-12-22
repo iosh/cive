@@ -1,7 +1,6 @@
 import { afterAll, beforeAll, expect, test } from 'vitest'
 import { devConflux } from '~test/src/conflux/client.js'
 import { accounts, getTestAccount } from '~test/src/constants.js'
-import { generateEmptyLocalNodeBlocks } from '../test/generateEmptyLocalNodeBlocks.js'
 import { mine } from '../test/mine.js'
 import { sendTransaction } from '../wallet/sendTransaction.js'
 import { getBlock } from './getBlock.js'
@@ -28,7 +27,7 @@ test('with epoch tag', async () => {
     to: sourceAccount.address,
   })
 
-  await mine(client, { numTxs: 1 })
+  await mine(client, { blocks: 5 })
   expect(
     await getNextNonce(client, {
       address: sourceAccount.address,
@@ -60,7 +59,7 @@ test('with epoch tag', async () => {
     }),
   ).toBe(0)
 
-  await generateEmptyLocalNodeBlocks(client, { numBlocks: 50 })
+  await mine(client, { blocks: 50 })
 
   expect(
     await getNextNonce(client, {
@@ -87,7 +86,7 @@ test('with epoch number', async () => {
     to: sourceAccount.address,
   })
 
-  await mine(client, { numTxs: 1 })
+  await mine(client, { blocks: 5 })
   expect(
     await getNextNonce(client, {
       address: sourceAccount.address,

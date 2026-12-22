@@ -30,7 +30,7 @@ test('default', async () => {
     }),
   ).toBeDefined()
 
-  await mine(client)
+  await mine(client, { blocks: 5 })
 
   expect(
     await call(client, {

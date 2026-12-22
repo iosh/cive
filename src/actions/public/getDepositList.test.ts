@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, test } from 'vitest'
 import { devConflux } from '~test/src/conflux/client.js'
 import { accounts } from '~test/src/constants.js'
-import { generateEmptyLocalNodeBlocks } from '../test/generateEmptyLocalNodeBlocks.js'
+import { mine } from '../test/mine.js'
 import { getDepositList } from './getDepositList.js'
 
 const client = devConflux.getClient()
@@ -20,7 +20,7 @@ test('default', async () => {
 })
 
 test('with args epoch tag', async () => {
-  await generateEmptyLocalNodeBlocks(client, { numBlocks: 10 })
+  await mine(client, { blocks: 10 })
   expect(
     await getDepositList(client, {
       address: accounts[0].base32Address,
@@ -48,7 +48,7 @@ test('with args epoch tag', async () => {
 })
 
 test('with args epoch number', async () => {
-  await generateEmptyLocalNodeBlocks(client, { numBlocks: 50 })
+  await mine(client, { blocks: 50 })
 
   expect(
     await getDepositList(client, {

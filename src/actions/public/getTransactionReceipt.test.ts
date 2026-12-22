@@ -1,7 +1,6 @@
 import { afterAll, beforeAll, expect, test } from 'vitest'
 import { devConflux } from '~test/src/conflux/client.js'
 import { accounts, getTestAccount } from '~test/src/constants.js'
-import { generateEmptyLocalNodeBlocks } from '../test/generateEmptyLocalNodeBlocks.js'
 import { mine } from '../test/mine.js'
 import { sendTransaction } from '../wallet/sendTransaction.js'
 import { getTransactionReceipt } from './getTransactionReceipt.js'
@@ -24,12 +23,13 @@ test('default', async () => {
     value: 0n,
   })
 
-  await mine(client, { numTxs: 1 })
+  await mine(client, { blocks: 5 })
 
   const receipt = await getTransactionReceipt(client, { hash })
 
   expect(Object.keys(receipt).sort()).toMatchInlineSnapshot(`
     [
+      "accumulatedGasUsed",
       "blockHash",
       "burntGasFee",
       "contractCreated",
@@ -55,18 +55,18 @@ test('default', async () => {
     ]
   `)
 
-  expect(receipt.type).toMatchInlineSnapshot(`"legacy"`)
+  expect(receipt.type).toMatchInlineSnapshot(`"eip1559"`)
 
   expect(receipt.from).toMatchInlineSnapshot(
-    `"NET201029:TYPE.USER:AAM085E78N2F8HY6C02U5TZ7VBJ6XREEF6A6STZJ3X"`,
+    `"net201029:aam085e78n2f8hy6c02u5tz7vbj6xreef6a6stzj3x"`,
   )
 
   expect(receipt.to).toMatchInlineSnapshot(
-    `"NET201029:TYPE.USER:AAM085E78N2F8HY6C02U5TZ7VBJ6XREEF6A6STZJ3X"`,
+    `"net201029:aam085e78n2f8hy6c02u5tz7vbj6xreef6a6stzj3x"`,
   )
 
   expect(receipt.transactionHash).toMatchInlineSnapshot(
-    `"0x2544af3be3c64246d01e2c38372f34135a55baefa90477d5e70ab2296065416e"`,
+    `"0x0d3c872b0801f93ac11b28b080fdd046a26e46290bda8ff58fe67efb5ceb51ea"`,
   )
 
   expect(receipt.epochNumber).toMatchInlineSnapshot('1n')
@@ -75,19 +75,20 @@ test('default', async () => {
 })
 
 test('1559', async () => {
-  await generateEmptyLocalNodeBlocks(client, { numBlocks: 10 })
+  await mine(client, { blocks: 10 })
   const hash = await sendTransaction(client, {
     account: sourceAccount,
     to: sourceAccount.address,
     value: 0n,
   })
 
-  await mine(client, { numTxs: 1 })
+  await mine(client, { blocks: 5 })
 
   const receipt = await getTransactionReceipt(client, { hash })
 
   expect(Object.keys(receipt)).toMatchInlineSnapshot(`
     [
+      "accumulatedGasUsed",
       "blockHash",
       "burntGasFee",
       "contractCreated",
@@ -116,11 +117,11 @@ test('1559', async () => {
   expect(receipt.type).toMatchInlineSnapshot(`"eip1559"`)
 
   expect(receipt.from).toMatchInlineSnapshot(
-    `"NET201029:TYPE.USER:AAM085E78N2F8HY6C02U5TZ7VBJ6XREEF6A6STZJ3X"`,
+    `"net201029:aam085e78n2f8hy6c02u5tz7vbj6xreef6a6stzj3x"`,
   )
 
   expect(receipt.to).toMatchInlineSnapshot(
-    `"NET201029:TYPE.USER:AAM085E78N2F8HY6C02U5TZ7VBJ6XREEF6A6STZJ3X"`,
+    `"net201029:aam085e78n2f8hy6c02u5tz7vbj6xreef6a6stzj3x"`,
   )
 
   expect(receipt.epochNumber).toMatchInlineSnapshot('16n')
