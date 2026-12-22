@@ -1,4 +1,3 @@
-import type { Hash, Hex, OneOf } from 'viem'
 import type { HDKey } from 'viem/accounts'
 import type {
   mainNetworkIdType,
@@ -10,15 +9,15 @@ import type {
   testNetworkNameType as TestnetNameType,
 } from '../constants/networkName.js'
 import type { TypedData } from '../types/abitype.js'
-import type { SignableMessage } from '../types/misc.js'
-import type {
-  TransactionSerializable,
-  TransactionSerialized,
-} from '../types/transaction.js'
+import type { Hex, SignableMessage } from '../types/misc.js'
+import type { TransactionSerializable } from '../types/transaction.js'
 import type { TypedDataDefinition } from '../types/typedData.js'
-import type { IsNarrowable } from '../types/utils.js'
-import type { GetTransactionType } from '../utils/transaction/getTransactionType.js'
+import type { OneOf, Prettify } from '../types/utils.js'
 import type { SerializeTransactionFn } from '../utils/transaction/serializeTransaction.js'
+
+///////////////////////////////////////////////////////////////////////////////////////////////////
+// Addresses
+///////////////////////////////////////////////////////////////////////////////////////////////////
 
 export type NetworkNameType =
   | MainnetNameType
@@ -36,71 +35,86 @@ export type AddressType =
   | AddressBuiltinType
   | AddressNullType
 
-type NetworkTypeName<
-  T extends MainnetNameType | TestnetNameType | PrivatenetNameType,
-  Upcase extends boolean | undefined = undefined,
-> = Upcase extends undefined ? T : Uppercase<T>
+/**
+ * Maps a Conflux `networkId` to its CIP-37 prefix:
+ * - `1029` → `'cfx'` / `'CFX'`
+ * - `1` → `'cfxtest'` / `'CFXTEST'`
+ * - other literal → `'net<id>'` / `'NET<id>'`
+ * - `undefined` or wide `number` → union of all three prefixes
+ */
+type ResolveNetworkName<
+  TNetworkId extends number | undefined,
+  TMain extends string,
+  TTest extends string,
+  TPrivate extends string,
+> = TNetworkId extends number
+  ? number extends TNetworkId
+    ? TMain | TTest | `${TPrivate}${number}`
+    : TNetworkId extends mainNetworkIdType
+      ? TMain
+      : TNetworkId extends testNetworkIdType
+        ? TTest
+        : `${TPrivate}${TNetworkId}`
+  : TMain | TTest | `${TPrivate}${number}`
 
-type NetworkName<
-  TNetworkId extends number | undefined = undefined,
-  Upcase extends boolean | undefined = undefined,
-> = TNetworkId extends undefined
-  ?
-      | NetworkTypeName<MainnetNameType, Upcase>
-      | NetworkTypeName<TestnetNameType, Upcase>
-      | `${NetworkTypeName<
-          PrivatenetNameType,
-          Upcase
-        >}${TNetworkId extends undefined ? string : TNetworkId}`
-  : TNetworkId extends mainNetworkIdType
-    ? NetworkTypeName<MainnetNameType, Upcase>
-    : TNetworkId extends testNetworkIdType
-      ? NetworkTypeName<TestnetNameType, Upcase>
-      : `${NetworkTypeName<
-          PrivatenetNameType,
-          Upcase
-        >}${TNetworkId extends undefined ? string : TNetworkId}`
+type NetworkName<TNetworkId extends number | undefined = undefined> =
+  ResolveNetworkName<
+    TNetworkId,
+    MainnetNameType,
+    TestnetNameType,
+    PrivatenetNameType
+  >
 
-type FullAddressType<
+type UpperNetworkName<TNetworkId extends number | undefined = undefined> =
+  ResolveNetworkName<
+    TNetworkId,
+    Uppercase<MainnetNameType>,
+    Uppercase<TestnetNameType>,
+    Uppercase<PrivatenetNameType>
+  >
+
+type VerboseAddress<
   TNetworkId extends number | undefined = undefined,
   TAddressType extends AddressType | undefined = undefined,
-> = `${NetworkName<
-  TNetworkId,
-  true
->}:${Uppercase<`TYPE.${TAddressType extends undefined
-  ? AddressType
-  : TAddressType extends AddressUserType
-    ? Uppercase<AddressUserType>
-    : TAddressType extends AddressContractType
-      ? Uppercase<AddressContractType>
-      : TAddressType extends AddressBuiltinType
-        ? Uppercase<AddressBuiltinType>
-        : TAddressType extends AddressNullType
-          ? Uppercase<AddressNullType>
-          : never}`>}:${string}`
+> = `${UpperNetworkName<TNetworkId>}:TYPE.${Uppercase<
+  TAddressType extends AddressType ? TAddressType : AddressType
+>}:${string}`
 
+type CompactAddress<TNetworkId extends number | undefined = undefined> =
+  `${NetworkName<TNetworkId>}:${string}`
+
+/**
+ * Conflux Base32 (CIP-37) address.
+ *
+ * @example
+ * Address                         // 'cfx:...' | 'CFX:...' | 'cfxtest:...' | ...
+ * Address<1029>                   // 'cfx:...' | 'CFX:...'
+ * Address<1029, 'user', true>     // 'CFX:TYPE.USER:...'
+ * Address<1029, undefined, false> // 'cfx:...'
+ */
 export type Address<
   TNetworkId extends number | undefined = undefined,
   TAddressType extends AddressType | undefined = undefined,
   TVerbose extends boolean | undefined = undefined,
-> = TVerbose extends undefined
-  ?
-      | FullAddressType<TNetworkId, TAddressType>
-      | `${NetworkName<TNetworkId>}:${string}`
-  : TVerbose extends true
-    ? FullAddressType<TNetworkId, TAddressType>
-    : `${NetworkName<TNetworkId>}:${string}`
+> = TVerbose extends true
+  ? VerboseAddress<TNetworkId, TAddressType>
+  : TVerbose extends false
+    ? CompactAddress<TNetworkId>
+    : [TAddressType] extends [undefined]
+      ? CompactAddress<TNetworkId> | `${UpperNetworkName<TNetworkId>}:${string}`
+      : VerboseAddress<TNetworkId, TAddressType> | CompactAddress<TNetworkId>
 
-export type Account<TAddress extends Address = Address> = OneOf<
-  JsonRpcAccount<TAddress> | LocalAccount<string, TAddress>
->
 export type HexAddress = `0x${string}`
+
+///////////////////////////////////////////////////////////////////////////////////////////////////
+// Sources
+///////////////////////////////////////////////////////////////////////////////////////////////////
 
 export type AccountSource = Address | CustomSource
 
 export type CustomSource = {
   address: Address
-  signMessage: ({ message }: { message: SignableMessage }) => Promise<Hash>
+  signMessage: ({ message }: { message: SignableMessage }) => Promise<Hex>
   signTransaction: <
     serializer extends
       SerializeTransactionFn<TransactionSerializable> = SerializeTransactionFn<TransactionSerializable>,
@@ -112,21 +126,22 @@ export type CustomSource = {
           serializer?: serializer | undefined
         }
       | undefined,
-  ) => Promise<
-    IsNarrowable<
-      TransactionSerialized<GetTransactionType<transaction>>,
-      Hash
-    > extends true
-      ? TransactionSerialized<GetTransactionType<transaction>>
-      : Hash
-  >
+  ) => Promise<Hex>
   signTypedData: <
     const typedData extends TypedData | Record<string, unknown>,
     primaryType extends keyof typedData | 'CIP23Domain' = keyof typedData,
   >(
     typedDataDefinition: TypedDataDefinition<typedData, primaryType>,
-  ) => Promise<Hash>
+  ) => Promise<Hex>
 }
+
+///////////////////////////////////////////////////////////////////////////////////////////////////
+// Accounts
+///////////////////////////////////////////////////////////////////////////////////////////////////
+
+export type Account<TAddress extends Address = Address> = OneOf<
+  JsonRpcAccount<TAddress> | LocalAccount<string, TAddress>
+>
 
 export type JsonRpcAccount<TAddress extends Address = Address> = {
   address: TAddress
@@ -136,18 +151,25 @@ export type JsonRpcAccount<TAddress extends Address = Address> = {
 export type LocalAccount<
   TSource extends string = string,
   TAddress extends Address = Address,
-> = CustomSource & {
-  address: TAddress
-  publicKey: Hex
-  source: TSource
-  type: 'local'
-}
+> = Prettify<
+  Omit<CustomSource, 'address'> & {
+    address: TAddress
+    publicKey: Hex
+    source: TSource
+    type: 'local'
+  }
+>
 
-export type HDAccount = LocalAccount<'hd'> & {
-  getHdKey(): HDKey
-}
+export type HDAccount<TAddress extends Address = Address> = Prettify<
+  LocalAccount<'hd', TAddress> & {
+    getHdKey(): HDKey
+  }
+>
 
-export type HDOptions =
+export type HDOptions = {
+  networkId: number
+  verbose?: boolean | undefined
+} & (
   | {
       /** The account index to use in the path (`"m/44'/503'/${accountIndex}'/0/0"`). */
       accountIndex?: number | undefined
@@ -155,16 +177,16 @@ export type HDOptions =
       addressIndex?: number | undefined
       /** The change index to use in the path (`"m/44'/503'/0'/${changeIndex}/0"`). */
       changeIndex?: number | undefined
-      path?: never | undefined
-      networkId: number
+      path?: undefined
     }
   | {
-      accountIndex?: never | undefined
-      addressIndex?: never | undefined
-      changeIndex?: never | undefined
+      accountIndex?: undefined
+      addressIndex?: undefined
+      changeIndex?: undefined
       /** The HD path. */
       path: `m/44'/503'/${string}`
-      networkId: number
     }
+)
 
-export type PrivateKeyAccount = LocalAccount<'privateKey'>
+export type PrivateKeyAccount<TAddress extends Address = Address> =
+  LocalAccount<'privateKey', TAddress>

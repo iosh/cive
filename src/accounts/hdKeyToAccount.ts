@@ -25,9 +25,7 @@ export function hdKeyToAccount(
     changeIndex = 0,
     path,
     verbose = false,
-  }: HDOptions & {
-    verbose?: boolean | undefined
-  },
+  }: HDOptions,
 ): HDAccount {
   // default Conflux path-503
   const hdKey = hdKey_.derive(
