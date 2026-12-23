@@ -12,6 +12,7 @@ import type {
   ContractFunctionReturnType,
 } from '../../types/contract.js'
 import type { UnionEvaluate } from '../../types/utils.js'
+import { decodeBase32Address } from '../../utils/address/decodeBase32Address.js'
 import { getAction } from '../../utils/getAction.js'
 import {
   type DecodeFunctionResultErrorType,
@@ -34,7 +35,7 @@ export type ReadContractParameters<
     functionName
   > = ContractFunctionArgs<abi, 'pure' | 'view', functionName>,
 > = UnionEvaluate<
-  Pick<CallParameters, 'account' | 'epochNumber' | 'epochTag'>
+  Pick<CallParameters, 'account' | 'epochNumber' | 'epochTag' | 'storageLimit'>
 > &
   ContractFunctionParameters<abi, 'pure' | 'view', functionName, args, boolean>
 
@@ -71,8 +72,10 @@ export async function readContract<
     args,
     functionName,
   } as EncodeFunctionDataParameters)
-  // TODO: update this
-  if (typeof client.chain === 'undefined' || !('id' in client.chain)) {
+  const networkId =
+    client.chain?.id ??
+    (address ? decodeBase32Address({ address }).networkId : undefined)
+  if (typeof networkId === 'undefined') {
     throw new ChainIdNotFoundError()
   }
 
@@ -87,7 +90,7 @@ export async function readContract<
       to: address!,
     })
     return decodeFunctionResult({
-      networkId: client.chain.id,
+      networkId,
       abi,
       args,
       functionName,

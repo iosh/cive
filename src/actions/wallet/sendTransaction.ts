@@ -100,6 +100,7 @@ export async function sendTransaction<
 
     nonce,
     to,
+    type,
     value,
     storageLimit,
     epochHeight,
@@ -149,6 +150,7 @@ export async function sendTransaction<
         nonce,
         parameters: [...defaultParameters],
         to,
+        type,
         value,
         ...rest,
       } as any)
@@ -174,13 +176,16 @@ export async function sendTransaction<
       ...extract(rest, { format: chainFormat }),
       accessList,
       data,
+      epochHeight,
       from: account.address,
       gas,
       gasPrice,
       maxFeePerGas,
       maxPriorityFeePerGas,
       nonce,
+      storageLimit,
       to,
+      type,
       value,
     } as TransactionRequest)
     return await client.request(

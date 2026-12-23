@@ -144,9 +144,12 @@ describe('xcfx testActions (in-process @xcfx/node)', () => {
         from: impersonatedAddress,
         to: targetAddress,
         value: parseCFX('1'),
+        type: 'eip1559',
       })
       expect(txHash).toMatch(/^0x[0-9a-f]{64}$/)
       await testClient.mine({ blocks: 5 })
+      const tx = await testClient.getTransaction({ hash: txHash })
+      expect(tx.type).toBe('eip1559')
       const receipt = await testClient.getTransactionReceipt({ hash: txHash })
       expect(receipt.outcomeStatus).toBe('success')
 

@@ -1,8 +1,9 @@
-import { numberToHex } from 'viem/utils'
+import { type RequestErrorType, numberToHex } from 'viem/utils'
 import type { Account, Address } from '../../accounts/types.js'
 import { parseAccount } from '../../accounts/utils/parseAccount.js'
 import type { Client } from '../../clients/createClient.js'
 import type { Transport } from '../../clients/transports/createTransport.js'
+import type { ErrorType } from '../../errors/utils.js'
 import type { EpochNumber, EpochTag } from '../../types/block.js'
 import type { Chain } from '../../types/chain.js'
 import type { GasAndCollateral } from '../../types/fee.js'
@@ -37,6 +38,8 @@ export type EstimateGasAndCollateralParameters<
   )
 
 export type EstimateGasAndCollateralReturnType = GasAndCollateral
+
+export type EstimateGasAndCollateralErrorType = RequestErrorType | ErrorType
 
 export async function estimateGasAndCollateral<
   TChain extends Chain | undefined,

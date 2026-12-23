@@ -80,7 +80,9 @@ export async function call<TChain extends Chain | undefined>(
 ): Promise<CallReturnType> {
   const {
     account: account_ = client.account,
+    accessList,
     batch = Boolean(client.batch?.multicall),
+    epochHeight,
     epochNumber,
     epochTag = 'latest_state',
     data,
@@ -91,6 +93,7 @@ export async function call<TChain extends Chain | undefined>(
     maxPriorityFeePerGas,
     nonce,
     to,
+    type,
     value,
   } = args
   const account = account_ ? parseAccount(account_) : undefined
@@ -104,14 +107,17 @@ export async function call<TChain extends Chain | undefined>(
     const format = chainFormat || formatTransactionRequest
 
     const request = format({
+      accessList,
       from: account?.address,
       data,
+      epochHeight,
       gas,
       gasPrice,
       maxFeePerGas,
       maxPriorityFeePerGas,
       nonce,
       to,
+      type,
       value,
       storageLimit,
     } as TransactionRequest)

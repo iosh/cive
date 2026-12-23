@@ -4,6 +4,8 @@ import { accounts, getTestAccount } from '~test/src/constants.js'
 import { Test20 } from '~test/src/contracts/Test20.js'
 import { deployMulticall3, deployTest20 } from '~test/src/utils.js'
 import type { Address } from '../../accounts/types.js'
+import { createClient } from '../../clients/createClient.js'
+import { custom } from '../../clients/transports/custom.js'
 import { mine } from '../test/mine.js'
 import { getBlock } from './getBlock.js'
 import { multicall } from './multicall.js'
@@ -240,4 +242,33 @@ test('args: batchSize', async () => {
       },
     ]
   `)
+})
+
+test('works without client.chain when multicallAddress is provided', async () => {
+  const chainlessClient = createClient({
+    transport: custom({
+      request: (args) => client.request(args as any),
+    }),
+  })
+
+  const results = await multicall(chainlessClient, {
+    multicallAddress: client.chain.contracts!.multicall3!.address,
+    contracts: [
+      {
+        abi: Test20.abi,
+        functionName: 'name',
+        address: test20.contractCreated!,
+      },
+      {
+        abi: Test20.abi,
+        functionName: 'symbol',
+        address: test20Other.contractCreated!,
+      },
+    ],
+  })
+
+  expect(results).toEqual([
+    { status: 'success', result: 'Test20' },
+    { status: 'success', result: 'TEST' },
+  ])
 })

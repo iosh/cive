@@ -113,11 +113,10 @@ export type WalletActions<
     >,
   ) => Promise<
     PrepareTransactionRequestReturnType<
-      Chain,
+      TChain,
       TAccount,
       TChainOverride,
       TAccountOverride,
-      // @ts-expect-error
       TRequest
     >
   >
@@ -181,7 +180,7 @@ export function walletActions<
   return {
     deployContract: (args) => deployContract(client, args),
     prepareTransactionRequest: (args) =>
-      prepareTransactionRequest(client, args) as any,
+      prepareTransactionRequest(client, args),
     sendRawTransaction: (args) => sendRawTransaction(client, args),
     addChain: (args) => addChain(client, args),
     getAddresses: () => getAddresses(client),

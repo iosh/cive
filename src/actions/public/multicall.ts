@@ -20,6 +20,7 @@ import type {
   MulticallContracts,
   MulticallResults,
 } from '../../types/multicall.js'
+import { decodeBase32Address } from '../../utils/address/decodeBase32Address.js'
 import {
   type GetChainContractAddressErrorType,
   getChainContractAddress,
@@ -84,6 +85,7 @@ export async function multicall<
     epochNumber,
     epochTag,
     multicallAddress: multicallAddress_,
+    storageLimit,
   } = parameters
   const contracts = parameters.contracts as ContractFunctionParameters[]
 
@@ -106,6 +108,10 @@ export async function multicall<
       contract: 'multicall3',
     })
   }
+
+  const networkId =
+    client.chain?.id ??
+    decodeBase32Address({ address: multicallAddress }).networkId
 
   type Aggregate3Calls = {
     allowFailure: boolean
@@ -177,6 +183,7 @@ export async function multicall<
         epochNumber,
         epochTag,
         functionName: 'aggregate3',
+        storageLimit,
       }),
     ),
   )
@@ -222,7 +229,7 @@ export async function multicall<
           args,
           data: returnData,
           functionName,
-          networkId: client.chain!.id,
+          networkId,
         })
         results.push(allowFailure ? { result, status: 'success' } : result)
       } catch (err) {

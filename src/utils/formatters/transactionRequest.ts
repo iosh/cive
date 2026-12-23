@@ -39,6 +39,9 @@ export function formatTransactionRequest(
   if (typeof request.storageLimit !== 'undefined') {
     rpcRequest.storageLimit = numberToHex(request.storageLimit)
   }
+  if (typeof request.epochHeight !== 'undefined') {
+    rpcRequest.epochHeight = numberToHex(request.epochHeight)
+  }
   if (typeof request.accessList !== 'undefined')
     rpcRequest.accessList = request.accessList
   if (typeof request.maxFeePerGas !== 'undefined')

@@ -29,6 +29,7 @@ export async function sendUnsignedTransaction<
   const {
     accessList,
     data,
+    epochHeight,
     from,
     gas,
     gasPrice,
@@ -37,6 +38,7 @@ export async function sendUnsignedTransaction<
     nonce,
     storageLimit,
     to,
+    type,
     value,
     ...rest
   } = args
@@ -48,6 +50,7 @@ export async function sendUnsignedTransaction<
     ...extract(rest, { format: chainFormat }),
     accessList,
     data,
+    epochHeight,
     from,
     gas,
     gasPrice,
@@ -56,6 +59,7 @@ export async function sendUnsignedTransaction<
     nonce,
     storageLimit,
     to,
+    type,
     value,
   } as TransactionRequest)
 

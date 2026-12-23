@@ -10,10 +10,6 @@ import {
 import type { Account, Address } from '../../accounts/types.js'
 import type { Client } from '../../clients/createClient.js'
 import type { Transport } from '../../clients/transports/createTransport.js'
-import {
-  transactionGas,
-  transactionStorageLimit,
-} from '../../constants/transaction.js'
 import type { AccountNotFoundErrorType } from '../../errors/account.js'
 import type { DeriveAccount, GetAccountParameter } from '../../types/account.js'
 import type { Block, EpochNumber } from '../../types/block.js'
@@ -36,7 +32,6 @@ import type {
   UnionOmit,
   UnionRequiredBy,
 } from '../../types/utils.js'
-import { decodeBase32Address } from '../../utils/address/decodeBase32Address.js'
 import type { FormattedTransactionRequest } from '../../utils/formatters/transactionRequest.js'
 import { getAction } from '../../utils/getAction.js'
 import {
@@ -50,14 +45,14 @@ import {
 } from '../../utils/transaction/getTransactionType.js'
 import { internal_estimateFeesPerGas } from '../public/estimateFeesPerGas.js'
 import {
-  type EstimateGasAndCollateralParameters,
+  type EstimateGasAndCollateralErrorType,
   estimateGasAndCollateral,
 } from '../public/estimateGasAndCollateral.js'
 import { getBlock as getBlock_ } from '../public/getBlock.js'
 import type { GetBlocksByEpochErrorType } from '../public/getBlocksByEpoch.js'
+import { type GetChainIdErrorType, getChainId } from '../public/getChainId.js'
 import { getEpochNumber } from '../public/getEpochNumber.js'
 import { getNextNonce } from '../public/getNextNonce.js'
-import { getStatus } from '../public/getStatus.js'
 
 export const defaultParameters = [
   'chainId',
@@ -164,7 +159,8 @@ export type PrepareTransactionRequestErrorType =
   | AssertRequestErrorType
   | ParseAccountErrorType
   | GetBlocksByEpochErrorType
-  | EstimateGasAndCollateralParameters
+  | GetChainIdErrorType
+  | EstimateGasAndCollateralErrorType
 
 export async function prepareTransactionRequest<
   chain extends Chain | undefined,
@@ -249,8 +245,7 @@ export async function prepareTransactionRequest<
     } else if (typeof chainId !== 'undefined') {
       request.chainId = chainId
     } else {
-      const nodeStatus = await getAction(client, getStatus, 'getChainId')({})
-      request.chainId = nodeStatus.chainId
+      request.chainId = await getAction(client, getChainId, 'getChainId')({})
     }
   }
 
@@ -286,29 +281,25 @@ export async function prepareTransactionRequest<
     (parameters.includes('gas') && typeof gas === 'undefined') ||
     (parameters.includes('storageLimit') && typeof storageLimit === 'undefined')
   ) {
-    const isToUser = to && decodeBase32Address({ address: to }).type === 'user'
+    const { gasLimit, storageCollateralized } = await getAction(
+      client,
+      estimateGasAndCollateral,
+      'estimateGasAndCollateral',
+    )({
+      ...request,
+      account: account
+        ? { address: account.address, type: 'json-rpc' }
+        : undefined,
+    })
 
-    if (isToUser && !data && !accessList) {
-      request.gas = transactionGas
-      request.storageLimit = transactionStorageLimit
-    } else {
-      const { gasLimit, storageCollateralized } = await getAction(
-        client,
-        estimateGasAndCollateral,
-        'estimateGasAndCollateral',
-      )({
-        ...request,
-        account: account
-          ? { address: account.address, type: 'json-rpc' }
-          : undefined,
-      })
-
-      if (typeof gas === 'undefined') {
-        request.gas = gasLimit
-      }
-      if (typeof storageLimit === 'undefined') {
-        request.storageLimit = storageCollateralized
-      }
+    if (parameters.includes('gas') && typeof gas === 'undefined') {
+      request.gas = gasLimit
+    }
+    if (
+      parameters.includes('storageLimit') &&
+      typeof storageLimit === 'undefined'
+    ) {
+      request.storageLimit = storageCollateralized
     }
   }
 
@@ -347,17 +338,19 @@ export async function prepareTransactionRequest<
       )
         throw new Eip1559FeesNotSupportedError()
 
-      const block = await getBlock(request.epochHeight!)
-      const { gasPrice: gasPrice_ } = await internal_estimateFeesPerGas(
-        client,
-        {
-          block: block as Block,
-          chain,
-          request: request as PrepareTransactionRequestParameters,
-          type: 'legacy',
-        },
-      )
-      request.gasPrice = gasPrice_
+      if (typeof request.gasPrice === 'undefined') {
+        const block = await getBlock(request.epochHeight!)
+        const { gasPrice: gasPrice_ } = await internal_estimateFeesPerGas(
+          client,
+          {
+            block: block as Block,
+            chain,
+            request: request as PrepareTransactionRequestParameters,
+            type: 'legacy',
+          },
+        )
+        request.gasPrice = gasPrice_
+      }
     }
   }
 

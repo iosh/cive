@@ -2,6 +2,8 @@ import { afterAll, beforeAll, expect, test, vi } from 'vitest'
 import { devConflux } from '~test/src/conflux/client.js'
 import { accounts, getTestAccount } from '~test/src/constants.js'
 
+import { createWalletClient } from '../../clients/createWalletClient.js'
+import { custom } from '../../clients/transports/custom.js'
 import { parseCFX } from '../../utils/unit/parseCFX.js'
 import { parseGDrip } from '../../utils/unit/parseGDrip.js'
 import * as getBlock from '../public/getBlock.js'
@@ -230,41 +232,45 @@ test('args: nonce', async () => {
 })
 
 test('args: gasPrice', async () => {
-  vi.spyOn(getBlock, 'getBlock').mockResolvedValueOnce({} as any)
-
-  const { nonce: _nonce, ...request } = await prepareTransactionRequest(
-    client,
-    {
-      account: sourceAccount,
-      to: sourceAccount.address,
-      gasPrice: parseGDrip('10'),
-      value: parseCFX('1'),
-    },
-  )
-  expect(request).toMatchInlineSnapshot(`
-    {
-      "accessList": undefined,
-      "account": {
-        "address": "net201029:aam085e78n2f8hy6c02u5tz7vbj6xreef6a6stzj3x",
-        "publicKey": "0x048064bd213c0f12a2caf3521e178f70e29fe8a47f4f3ca49370a65547b5401ae75cdd9d2c9ee4461f55cce87b81f8422dfa51a6798b8bcbe5afde60405c8099a2",
-        "signMessage": [Function],
-        "signTransaction": [Function],
-        "signTypedData": [Function],
-        "source": "privateKey",
-        "type": "local",
+  const spy = vi.spyOn(getBlock, 'getBlock')
+  try {
+    const { nonce: _nonce, ...request } = await prepareTransactionRequest(
+      client,
+      {
+        account: sourceAccount,
+        to: sourceAccount.address,
+        gasPrice: parseGDrip('10'),
+        value: parseCFX('1'),
       },
-      "chainId": 201029,
-      "data": undefined,
-      "epochHeight": 10n,
-      "from": "net201029:aam085e78n2f8hy6c02u5tz7vbj6xreef6a6stzj3x",
-      "gas": 21000n,
-      "gasPrice": 10000000000n,
-      "storageLimit": 0n,
-      "to": "net201029:aam085e78n2f8hy6c02u5tz7vbj6xreef6a6stzj3x",
-      "type": "legacy",
-      "value": 1000000000000000000n,
-    }
-  `)
+    )
+    expect(spy).not.toHaveBeenCalled()
+    expect(request).toMatchInlineSnapshot(`
+      {
+        "accessList": undefined,
+        "account": {
+          "address": "net201029:aam085e78n2f8hy6c02u5tz7vbj6xreef6a6stzj3x",
+          "publicKey": "0x048064bd213c0f12a2caf3521e178f70e29fe8a47f4f3ca49370a65547b5401ae75cdd9d2c9ee4461f55cce87b81f8422dfa51a6798b8bcbe5afde60405c8099a2",
+          "signMessage": [Function],
+          "signTransaction": [Function],
+          "signTypedData": [Function],
+          "source": "privateKey",
+          "type": "local",
+        },
+        "chainId": 201029,
+        "data": undefined,
+        "epochHeight": 10n,
+        "from": "net201029:aam085e78n2f8hy6c02u5tz7vbj6xreef6a6stzj3x",
+        "gas": 21000n,
+        "gasPrice": 10000000000n,
+        "storageLimit": 0n,
+        "to": "net201029:aam085e78n2f8hy6c02u5tz7vbj6xreef6a6stzj3x",
+        "type": "legacy",
+        "value": 1000000000000000000n,
+      }
+    `)
+  } finally {
+    spy.mockRestore()
+  }
 })
 
 test('args: gasPrice (on chain w/ block.baseFeePerGas)', async () => {
@@ -335,4 +341,61 @@ test('args: maxFeePerGas', async () => {
       "value": 1000000000000000000n,
     }
   `)
+})
+
+test('walletClient with getChainId resolves numeric chainId', async () => {
+  const walletClient = createWalletClient({
+    account: sourceAccount,
+    transport: custom({
+      request: (args) => client.request(args as any),
+    }),
+  })
+
+  const request = await walletClient.prepareTransactionRequest({
+    chain: null,
+    to: sourceAccount.address,
+    value: parseCFX('1'),
+  })
+
+  expect(request.chainId).toBe(201029)
+})
+
+test('preserves caller-supplied gas, storageLimit, and respects parameters subset', async () => {
+  const withCustomGas = await prepareTransactionRequest(client, {
+    account: sourceAccount,
+    to: sourceAccount.address,
+    value: parseCFX('1'),
+    gas: 50000n,
+    storageLimit: 128n,
+  })
+  expect(withCustomGas.gas).toBe(50000n)
+  expect(withCustomGas.storageLimit).toBe(128n)
+
+  const storageOnly = await prepareTransactionRequest(client, {
+    account: sourceAccount,
+    to: sourceAccount.address,
+    value: parseCFX('1'),
+    parameters: ['storageLimit'],
+  })
+  expect(storageOnly.storageLimit).toBe(0n)
+  expect((storageOnly as { gas?: bigint }).gas).toBeUndefined()
+})
+
+test('preserves caller-supplied gasPrice even when chain fee hook is defined', async () => {
+  const estimateFeesPerGas = vi.fn(async () => ({
+    gasPrice: parseGDrip('99'),
+  }))
+  const request = await prepareTransactionRequest(client, {
+    account: sourceAccount,
+    chain: {
+      ...client.chain,
+      fees: { estimateFeesPerGas },
+    },
+    to: sourceAccount.address,
+    gasPrice: parseGDrip('10'),
+    value: parseCFX('1'),
+  })
+
+  expect(request.gasPrice).toBe(parseGDrip('10'))
+  expect(estimateFeesPerGas).not.toHaveBeenCalled()
 })
