@@ -8,6 +8,8 @@ import type {
   TransactionSerializableEIP2930,
   TransactionSerializableGeneric,
   TransactionSerializableLegacy,
+  TransactionSerializedEIP1559,
+  TransactionSerializedEIP2930,
   TransactionSerializedLegacy,
 } from '../../types/transaction.js'
 import { base32AddressToHex } from '../../utils/address/base32AddressToHex.js'
@@ -36,6 +38,7 @@ describe('cip 1559', () => {
       transaction: baseEip1559,
       privateKey: accounts[0].privateKey,
     })
+    assertType<TransactionSerializedEIP1559>(signature)
     expect(signature).toMatchInlineSnapshot(
       `"0x63667802f85bd7820311847735940084b2d05e00825208808064800180c001a07de9699bc1adaa5b1be90fd01dcada7f9f7326426e2cf0ce830456f31a3d3df6a014ecec5e16a4a16727215ab6854262f353e4542517cbf391e0971be4ba7157a9"`,
     )
@@ -176,12 +179,12 @@ describe('eip2930', () => {
       chainId: 1,
       type: 'eip2930',
     } as const
-    expect(
-      await signTransaction({
-        transaction: args,
-        privateKey: accounts[0].privateKey,
-      }),
-    ).toMatchInlineSnapshot(
+    const signature = await signTransaction({
+      transaction: args,
+      privateKey: accounts[0].privateKey,
+    })
+    assertType<TransactionSerializedEIP2930>(signature)
+    expect(signature).toMatchInlineSnapshot(
       `"0x63667801f84eca808080808080800180c080a05a33bd911c7f3daf5cbf08cfe26818348d5d72768af1c7ea9f2b0d8600ffe351a073111ce78fb7af119c04eb4a99563f33d3b60f5002930891172c41a7e91b0882"`,
     )
   })

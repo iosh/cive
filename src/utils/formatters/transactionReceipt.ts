@@ -28,6 +28,7 @@ export function formatTransactionReceipt(
 ) {
   const receipt = {
     ...transactionReceipt,
+    to: transactionReceipt.to ?? null,
     index: transactionReceipt.index ? BigInt(transactionReceipt.index) : null,
     epochNumber: transactionReceipt.epochNumber
       ? BigInt(transactionReceipt.epochNumber)
@@ -35,24 +36,27 @@ export function formatTransactionReceipt(
     gasUsed: transactionReceipt.gasUsed
       ? BigInt(transactionReceipt.gasUsed)
       : null,
+    ...(transactionReceipt.accumulatedGasUsed
+      ? { accumulatedGasUsed: BigInt(transactionReceipt.accumulatedGasUsed) }
+      : {}),
     gasFee: transactionReceipt.gasFee
       ? BigInt(transactionReceipt.gasFee)
       : null,
     storageCollateralized: transactionReceipt.storageCollateralized
       ? BigInt(transactionReceipt.storageCollateralized)
       : null,
-    storageReleased: transactionReceipt.storageCollateralized
-      ? transactionReceipt.storageReleased?.map((item) => ({
+    storageReleased: transactionReceipt.storageReleased
+      ? transactionReceipt.storageReleased.map((item) => ({
           ...item,
           collaterals: item.collaterals ? BigInt(item.collaterals) : null,
         }))
-      : null,
+      : [],
     outcomeStatus: transactionReceipt.outcomeStatus
       ? receiptOutcomeStatuses[transactionReceipt.outcomeStatus]
       : null,
-    log: transactionReceipt.log
-      ? transactionReceipt.log.map((log) => formatLog(log))
-      : null,
+    logs: transactionReceipt.logs
+      ? transactionReceipt.logs.map((log) => formatLog(log))
+      : [],
     burntGasFee: transactionReceipt.burntGasFee
       ? BigInt(transactionReceipt.burntGasFee)
       : null,

@@ -27,7 +27,7 @@ export type GetFeeHistoryReturnType = FeeHistory
 export async function getFeeHistory<chain extends Chain | undefined>(
   client: Client<Transport, chain>,
   {
-    epochCount: blockCount,
+    epochCount,
     epochNumber,
     epochTag = 'latest_state',
     rewardPercentiles,
@@ -39,7 +39,7 @@ export async function getFeeHistory<chain extends Chain | undefined>(
     {
       method: 'cfx_feeHistory',
       params: [
-        numberToHex(blockCount),
+        numberToHex(epochCount),
         epochNumberHex || epochTag,
         rewardPercentiles,
       ],

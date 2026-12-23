@@ -39,20 +39,17 @@ import type {
   TransactionType,
 } from './transaction.js'
 import type { TxPoolStatus } from './txpool.js'
-import type { OneOf, UnionOmit } from './utils.js'
+import type { OneOf, PartialBy } from './utils.js'
 import type { Vote } from './vote.js'
 
 export type { Quantity }
 export type OutcomeStatus = '0x0' | '0x1' | '0x2'
-export type RpcTransaction<TPending extends boolean = boolean> = UnionOmit<
-  OneOf<
-    | TransactionLegacy<Quantity, Index, TPending, '0x0'>
-    | TransactionEIP2930<Quantity, Index, TPending, '0x1'>
-    | TransactionEIP1559<Quantity, Index, TPending, '0x2'>
-  >,
-  // `yParity` is optional on the RPC type as some nodes do not return it
-  // for 1559 & 2930 transactions (they should!).
-  'yParity'
+// `yParity` is optional on the RPC type as some nodes do not return it
+// for 1559 & 2930 transactions (they should!).
+export type RpcTransaction<TPending extends boolean = boolean> = OneOf<
+  | TransactionLegacy<Quantity, Index, TPending, '0x0'>
+  | PartialBy<TransactionEIP2930<Quantity, Index, TPending, '0x1'>, 'yParity'>
+  | PartialBy<TransactionEIP1559<Quantity, Index, TPending, '0x2'>, 'yParity'>
 >
 
 export type RpcBlock<

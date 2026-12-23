@@ -1,4 +1,3 @@
-import { numberToHex } from 'viem/utils'
 import { afterAll, beforeAll, expect, test } from 'vitest'
 import { devConflux } from '~test/src/conflux/client.js'
 import { accounts, getTestAccount } from '~test/src/constants.js'
@@ -122,5 +121,20 @@ test('get transaction 1559', async () => {
   expect(tx.maxFeePerGas).toBe(maxFeePerGas)
   expect(tx.maxPriorityFeePerGas).toBe(maxPriorityFeePerGas)
   expect(tx.gasPrice).toBe(maxFeePerGas)
-  expect(tx.yParity).toBe(numberToHex(tx.v))
+  expect(typeof tx.yParity).toBe('number')
+  expect(tx.yParity).toBe(Number(tx.v))
+})
+
+test('get transaction legacy omits yParity', async () => {
+  const hash = await sendTransaction(client, {
+    account: sourceAccount,
+    to: sourceAccount.address,
+    gasPrice: parseGDrip('1'),
+  })
+
+  await mine(client, { blocks: 5 })
+
+  const tx = await getTransaction(client, { hash })
+  expect(tx.type).toBe('legacy')
+  expect('yParity' in tx).toBe(false)
 })

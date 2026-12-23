@@ -69,11 +69,19 @@ export function formatTransaction(transaction: RpcTransaction) {
       : undefined,
   } as Transaction
 
+  const yParity = transaction.yParity
+    ? Number(transaction.yParity)
+    : _transaction.v === 0n || _transaction.v === 1n
+      ? Number(_transaction.v)
+      : undefined
+
   if (_transaction.type === 'legacy') {
     delete _transaction.accessList
     delete _transaction.maxFeePerGas
     delete _transaction.maxPriorityFeePerGas
     delete _transaction.yParity
+  } else if (typeof yParity !== 'undefined') {
+    _transaction.yParity = yParity
   }
   if (_transaction.type === 'eip2930') {
     delete _transaction.maxFeePerGas

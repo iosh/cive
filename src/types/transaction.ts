@@ -32,11 +32,15 @@ export type TransactionReceipt<
   epochNumber: TQuantity
 
   from: Address
-  to: Address
+  to: Address | null
   /**
    * gas used for executing the transaction.
    */
   gasUsed: TQuantity
+  /**
+   * total gas used in the block following execution of the transaction.
+   */
+  accumulatedGasUsed?: TQuantity | undefined
   /**
    *  gas charged to the sender's account. If the provided gas (gas limit) is larger than the gas used, at most 1/4 of it is refunded.
    */
@@ -83,7 +87,7 @@ export type TransactionReceipt<
   /**
    * array of log objects that this transaction generated,
    */
-  log: Log<TQuantity, TIndex>[]
+  logs: Log<TQuantity, TIndex>[]
   /**
    * tx exec fail message, if transaction exec success this will be null.
    */
@@ -96,7 +100,7 @@ export type TransactionReceipt<
   /** Pre-London, it is equal to the transaction's gasPrice. Post-London, it is equal to the actual gas price paid for inclusion. */
   effectiveGasPrice: TQuantity
 
-  space?: 'native'
+  space?: 'native' | 'evm' | undefined
 }
 
 export type TransactionBase<
@@ -133,6 +137,8 @@ export type TransactionBase<
   s: Hex
   /** ECDSA recovery ID */
   v: TQuantity
+  /** The parity of the y-value of the secp256k1 signature. */
+  yParity: TIndex
 
   /** Index of this transaction in the block or `null` if pending */
   transactionIndex: TPending extends true ? null : TIndex
@@ -261,8 +267,8 @@ export type TransactionRequest<TQuantity = bigint, TIndex = number> = OneOf<
   | TransactionRequestEIP1559<TQuantity, TIndex>
 >
 
-export type TransactionSerializedEIP1559 = `0x02${string}`
-export type TransactionSerializedEIP2930 = `0x01${string}`
+export type TransactionSerializedEIP1559 = `0x63667802${string}`
+export type TransactionSerializedEIP2930 = `0x63667801${string}`
 export type TransactionSerializedLegacy = Branded<`0x${string}`, 'legacy'>
 export type TransactionSerializedGeneric = `0x${string}`
 export type TransactionSerialized<
