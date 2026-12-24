@@ -1,5 +1,21 @@
 # cive
 
+## 0.9.0
+
+### Minor Changes
+
+- ccda824: Add `traceEpoch` public action (`trace_epoch`) and `EpochTrace` / `EthLocalizedTrace` types.
+- 134342b: Align Core Space fee history, receipt, and transaction formatting with Conflux RPC (`FeeHistory.oldestEpoch`, `TransactionReceipt.logs`/`to`/`accumulatedGasUsed`/`space`/`storageReleased`, `Transaction.yParity`, and `0x63667801`/`0x63667802` serialized prefixes).
+- f0c4376: Align pending account, storage root, filter changes, log, and epoch receipts types and formatting with Conflux Core Space RPC.
+- 55b59b5: Replace legacy local-node test actions with Core Space `xcfx_*` dev actions (mining, time, state overrides, impersonation, snapshots, txpool, reorg/tree-graph, and `sendUnsignedTransaction`).
+
+### Patch Changes
+
+- 28a7cbb: Update `localhostNode` default WebSocket URL port to `12537` and relax nullable fields (`gasUsed`, `baseFeePerGas`, `posReference`) on early/genesis block types.
+- 5ff66f9: Fix log formatting to use the correct RPC fields for `logIndex` and `transactionLogIndex`.
+- 0151e34: Fix transaction preparation, request field forwarding (`epochHeight`, `storageLimit`, `type`, `accessList`), gas/storage estimation without hardcoded `21000`, and chainless `multicall`/`readContract` handling.
+- 54542f8: Reduce package size and clean up unused dependencies.
+
 ## 0.8.5
 
 ### Patch Changes
