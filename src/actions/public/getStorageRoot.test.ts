@@ -1,8 +1,9 @@
-import { afterAll, beforeAll, expect, test } from 'vitest'
+import { afterAll, beforeAll, expect, test, vi } from 'vitest'
 import { devConflux } from '~test/src/conflux/client.js'
 import { accounts, getTestAccount } from '../../../test/src/constants.js'
 import { deployTest20 } from '../../../test/src/utils.js'
-
+import { createClient } from '../../clients/createClient.js'
+import { custom } from '../../clients/transports/custom.js'
 import { mine } from '../test/mine.js'
 import { getBlock } from './getBlock.js'
 import { GetStorageRoot } from './getStorageRoot.js'
@@ -21,16 +22,26 @@ afterAll(async () => {
 test('default', async () => {
   const { contractCreated } = await deployTest20(client)
 
-  expect(
-    await GetStorageRoot(client, {
-      address: contractCreated!,
-    }),
-  ).toBeDefined()
-  expect(
-    await GetStorageRoot(client, {
-      address: accounts[0].base32Address,
-    }),
-  ).toBeDefined()
+  const contractRoot = await GetStorageRoot(client, {
+    address: contractCreated!,
+  })
+  expect(contractRoot).not.toBeNull()
+  expect(Object.keys(contractRoot!).sort()).toEqual([
+    'delta',
+    'intermediate',
+    'snapshot',
+  ])
+  expect(contractRoot?.delta).toMatch(/^0x/)
+
+  const eoaRoot = await GetStorageRoot(client, {
+    address: accounts[0].base32Address,
+  })
+  expect(eoaRoot).not.toBeNull()
+  expect(Object.keys(eoaRoot!).sort()).toEqual([
+    'delta',
+    'intermediate',
+    'snapshot',
+  ])
 })
 
 test('epoch tag', async () => {
@@ -71,4 +82,17 @@ test('epoch number', async () => {
       epochNumber: block.epochNumber,
     }),
   ).toBeDefined()
+})
+
+test('behavior: returns null', async () => {
+  const request = vi.fn(async () => null)
+  const mockClient = createClient({
+    transport: custom({ request }),
+  })
+
+  expect(
+    await GetStorageRoot(mockClient, {
+      address: accounts[0].base32Address,
+    }),
+  ).toBeNull()
 })

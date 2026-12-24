@@ -23,10 +23,10 @@ export type GetStorageRootParameters = {
 )
 
 export type GetStorageRootReturnType = {
-  data: Hex | null | 'TOMBSTONE'
+  delta: Hex | null | 'TOMBSTONE'
   intermediate: Hex | null | 'TOMBSTONE'
-  snapshot: Hex | null | 'TOMBSTONE'
-}
+  snapshot: Hex | null
+} | null
 
 export async function GetStorageRoot<TChain extends Chain | undefined>(
   client: Client<Transport, TChain>,

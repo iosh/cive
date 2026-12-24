@@ -8,8 +8,8 @@ import { formatAccountPendingTransaction } from '../../utils/formatters/account.
 
 export type GetAccountPendingTransactionsParameters = {
   address: Address
-  nonce?: number
-  limit?: number
+  nonce?: number | bigint | undefined
+  limit?: number | bigint | undefined
 }
 
 export type GetAccountPendingTransactionsReturnType = AccountPendingTransaction

@@ -8,6 +8,7 @@ import type {
   RpcDeposit,
   RpcEpochTrace,
   RpcFeeHistory,
+  RpcFilterRevert,
   RpcGasAndCollateral,
   RpcLocalizedTrace,
   RpcLog,
@@ -297,10 +298,10 @@ export type PublicRpcSchema = [
     Method: 'cfx_getStorageRoot'
     Parameters: [address: Address, epoch: EpochTag | RpcEpochNumber]
     ReturnType: {
-      data: Hex | 'TOMBSTONE' | null
+      delta: Hex | 'TOMBSTONE' | null
       intermediate: Hex | 'TOMBSTONE' | null
-      snapshot: Hex | 'TOMBSTONE' | null
-    }
+      snapshot: Hex | null
+    } | null
   },
   /**
    * @description Returns the sponsor info of a given contract.
@@ -505,7 +506,7 @@ export type PublicRpcSchema = [
   {
     Method: 'cfx_getAccountPendingInfo'
     Parameters: [address: Address]
-    ReturnType: RpcAccountPending
+    ReturnType: RpcAccountPending | null
   },
   /**
    * @description Returns pending transactions in pool of one account
@@ -601,7 +602,7 @@ export type PublicRpcSchema = [
   {
     Method: 'cfx_getFilterChanges'
     Parameters: [filterId: Quantity]
-    ReturnType: RpcLog[] | Hex[]
+    ReturnType: (RpcLog | RpcFilterRevert)[] | Hash[]
   },
   /**
    * @description Returns all logs matching the log filter (Unlike cfx_getFilterChanges, from* fields still work).
@@ -734,7 +735,7 @@ export type PublicRpcSchema = [
     Method: 'cfx_getEpochReceipts'
     Parameters: [
       epoch: RpcEpochNumber | Exclude<EpochTag, 'latest_mined'>,
-      includeTxReceipts?: boolean,
+      includeEthReceipts?: boolean,
     ]
     ReturnType: RpcTransactionReceipt[][] | null
   },

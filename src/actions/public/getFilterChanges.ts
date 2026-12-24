@@ -6,7 +6,7 @@ import { ChainIdNotFoundError } from '../../errors/chain.js'
 import type { ErrorType } from '../../errors/utils.js'
 import type { Abi, AbiEvent, ExtractAbiEvent } from '../../types/abitype.js'
 import type { Chain } from '../../types/chain.js'
-import type { Filter, FilterType } from '../../types/filter.js'
+import type { Filter, FilterRevert, FilterType } from '../../types/filter.js'
 import type { Log } from '../../types/log.js'
 import type { RpcLog } from '../../types/rpc.js'
 import { parseEventLogs } from '../../utils/abi/parseEventLogs.js'
@@ -32,7 +32,7 @@ export type GetFilterChangesReturnType<
       : undefined
     : undefined,
 > = TFilterType extends 'event'
-  ? Log<bigint, number, _AbiEvent, TStrict, TAbi, TEventName>[]
+  ? (Log<bigint, number, _AbiEvent, TStrict, TAbi, TEventName> | FilterRevert)[]
   : Hash[]
 
 export type GetFilterChangesErrorType =
@@ -63,7 +63,7 @@ export async function getFilterChanges<
     params: [filter.id],
   })
 
-  if (typeof logs[0] === 'string')
+  if (logs.length === 0 || typeof logs[0] === 'string')
     return logs as GetFilterChangesReturnType<
       TFilterType,
       TAbi,
@@ -71,20 +71,27 @@ export async function getFilterChanges<
       TStrict
     >
 
-  const formattedLogs = logs.map((log) => formatLog(log as RpcLog))
-  if (!('abi' in filter) || !filter.abi)
-    return formattedLogs as GetFilterChangesReturnType<
-      TFilterType,
-      TAbi,
-      TEventName,
-      TStrict
-    >
-  return parseEventLogs({
-    abi: filter.abi,
-    logs: formattedLogs,
-    strict,
-    networkId: client.chain.id,
-  }) as unknown as GetFilterChangesReturnType<
+  const abi = 'abi' in filter ? filter.abi : undefined
+  const result: (Log | FilterRevert)[] = []
+  for (const item of logs) {
+    if (typeof item === 'object' && item !== null && 'revertTo' in item) {
+      result.push({ revertTo: BigInt(item.revertTo) })
+      continue
+    }
+    const formattedLog = formatLog(item as RpcLog)
+    if (!abi) {
+      result.push(formattedLog)
+      continue
+    }
+    const parsed = parseEventLogs({
+      abi,
+      logs: [formattedLog],
+      strict,
+      networkId: client.chain.id,
+    })
+    if (parsed[0]) result.push(parsed[0])
+  }
+  return result as unknown as GetFilterChangesReturnType<
     TFilterType,
     TAbi,
     TEventName,

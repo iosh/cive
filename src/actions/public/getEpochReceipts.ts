@@ -7,7 +7,12 @@ import type { TransactionReceipt } from '../../types/transaction.js'
 import { formatTransactionReceipts } from '../../utils/formatters/transactionReceipt.js'
 
 export type GetEpochReceiptsParameters = {
-  includeTxReceipts?: boolean | undefined
+  /**
+   * Whether to include eSpace (Ethereum space) transaction receipts in the result.
+   * When enabled, each receipt includes the `space` field (`'native' | 'evm'`).
+   * @default false
+   */
+  includeEthReceipts?: boolean | undefined
 } & (
   | {
       /**
@@ -27,7 +32,7 @@ export async function getEpochReceipts<TChain extends Chain | undefined>(
   client: Client<Transport, TChain>,
   {
     epochNumber,
-    includeTxReceipts = false,
+    includeEthReceipts = false,
     epochTag = 'latest_state',
   }: GetEpochReceiptsParameters = {},
 ): Promise<GetEpochReceiptsReturnType> {
@@ -35,7 +40,7 @@ export async function getEpochReceipts<TChain extends Chain | undefined>(
     typeof epochNumber !== 'undefined' ? numberToHex(epochNumber) : undefined
   const result = await client.request({
     method: 'cfx_getEpochReceipts',
-    params: [_epochNumber || epochTag, includeTxReceipts],
+    params: [_epochNumber || epochTag, includeEthReceipts],
   })
   if (!result) return null
   return formatTransactionReceipts(result)

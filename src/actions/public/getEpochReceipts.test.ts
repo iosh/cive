@@ -35,7 +35,7 @@ test('default', async () => {
   expect(resultWithoutReceipts?.[0][0].space).toBe(undefined)
   const resultWithReceipts = await getEpochReceipts(client, {
     epochNumber: 1n,
-    includeTxReceipts: true,
+    includeEthReceipts: true,
   })
 
   expect(resultWithReceipts?.length).toBe(1)

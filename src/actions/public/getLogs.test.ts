@@ -154,6 +154,7 @@ describe('events', () => {
     })
     assertType<Log[]>(logs)
     expect(logs.length).toBe(2)
+    expect(typeof logs[0].blockTimestamp).toBe('bigint')
   })
 
   test('args: event', async () => {

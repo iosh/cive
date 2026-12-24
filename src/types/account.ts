@@ -1,6 +1,6 @@
 import type { Prettify } from 'viem/chains'
 import type { Account, Address, JsonRpcAccount } from '../accounts/types.js'
-import type { RpcTransaction } from './rpc.js'
+import type { Hash } from './misc.js'
 import type { Transaction } from './transaction.js'
 import type { IsUndefined } from './utils.js'
 
@@ -41,16 +41,27 @@ export type AccountPending<TQuantity = bigint> = {
   localNonce: TQuantity
   pendingNonce: TQuantity
   pendingCount: TQuantity
-  nextPendingTx: TQuantity
+  nextPendingTx: Hash
 }
+
+export type AccountPendingReason =
+  | 'futureNonce'
+  | 'notEnoughCash'
+  | 'oldEpochHeight'
+  | 'outdatedStatus'
+
+export type AccountPendingTransactionStatus =
+  | 'packed'
+  | 'ready'
+  | {
+      pending: AccountPendingReason
+    }
 
 export type AccountPendingTransaction<
   TQuantity = bigint,
-  TTransaction = Transaction | RpcTransaction,
+  TTransaction = Transaction,
 > = {
-  firstTxStatus: {
-    pending: 'futureNonce' | 'notEnoughCash' | 'ready'
-  }
+  firstTxStatus: AccountPendingTransactionStatus | null
   pendingCount: TQuantity
   pendingTransactions: TTransaction[]
 }

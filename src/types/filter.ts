@@ -26,6 +26,10 @@ export type LogFilter<TQuantity = bigint> = {
 )
 
 export type FilterType = 'transaction' | 'block' | 'event'
+
+export type FilterRevert<TQuantity = bigint> = {
+  revertTo: TQuantity
+}
 type FilterRpcSchema = Filter_<
   PublicRpcSchema,
   {

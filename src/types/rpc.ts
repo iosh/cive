@@ -5,7 +5,7 @@ import type { Block, EpochNumber, EpochTag } from './block.js'
 import type { ChainAccount } from './chainAccount.js'
 import type { Deposit } from './deposit.js'
 import type { FeeHistory, FeeValues, GasAndCollateral } from './fee.js'
-import type { LogFilter } from './filter.js'
+import type { FilterRevert, LogFilter } from './filter.js'
 import type { Log } from './log.js'
 import type { Hex } from './misc.js'
 import type { NodeState } from './node.js'
@@ -103,6 +103,8 @@ export type RpcAccountPendingTransaction = AccountPendingTransaction<
 >
 
 export type RpcLogFilter = LogFilter<Quantity>
+
+export type RpcFilterRevert = FilterRevert<Quantity>
 
 export type RpcPoSStatus = PoSStatus<Quantity>
 

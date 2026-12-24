@@ -33,6 +33,8 @@ export type Log<
   transactionIndex: TQuantity
   logIndex: TIndex
   transactionLogIndex: TQuantity
+  blockTimestamp?: TQuantity | undefined
+  space?: 'native' | 'evm' | undefined
 } & GetInferredLogValues<TAbiEvent, TAbi, TEventName, TStrict>
 
 type Topics<

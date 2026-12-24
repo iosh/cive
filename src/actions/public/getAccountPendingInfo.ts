@@ -9,7 +9,7 @@ export type GetAccountPendingInfoParameters = {
   address: Address
 }
 
-export type GetAccountPendingInfoReturnType = AccountPending
+export type GetAccountPendingInfoReturnType = AccountPending | null
 
 export async function getAccountPendingInfo<TChain extends Chain | undefined>(
   client: Client<Transport, TChain>,
@@ -19,5 +19,6 @@ export async function getAccountPendingInfo<TChain extends Chain | undefined>(
     method: 'cfx_getAccountPendingInfo',
     params: [address],
   })
+  if (!result) return null
   return formatAccountPending(result)
 }

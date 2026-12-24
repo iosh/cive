@@ -30,14 +30,14 @@ export const publicClient = createPublicClient({
 
 ## Parameters
 
-### includeTxReceipts (optional)
+### includeEthReceipts (optional)
 
 - **Type:** `boolean`
 - **Defaut:** `false`
 
 ```ts
 const receipts = await publicClient.getEpochReceipts({
-  includeTxReceipts: false, // [!code focus]
+  includeEthReceipts: false, // [!code focus]
 });
 ```
 

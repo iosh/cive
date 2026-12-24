@@ -19,6 +19,9 @@ export function formatLog(
     transactionLogIndex: log.transactionLogIndex
       ? BigInt(log.transactionLogIndex)
       : null,
+    ...(log.blockTimestamp
+      ? { blockTimestamp: BigInt(log.blockTimestamp) }
+      : {}),
     ...(eventName ? { args, eventName } : {}),
   } as Log
 }

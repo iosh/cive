@@ -956,6 +956,13 @@ export {
 } from './actions/wallet/writeContract.js'
 
 export type {
+  AccountPending,
+  AccountPendingReason,
+  AccountPendingTransaction,
+  AccountPendingTransactionStatus,
+} from './types/account.js'
+export type { FilterRevert } from './types/filter.js'
+export type {
   ChainChange,
   EpochSummary,
   NodeForkInfo,
