@@ -3,7 +3,6 @@
   "extends": "./tsconfig.base.json",
   "include": ["src", "test/src"],
   "exclude": ["src/_cjs", "src/_esm", "src/_types"],
-  "references": [{ "path": "./scripts/tsconfig.json" }],
   "compilerOptions": {
     "module": "ESNext",
     "moduleResolution": "bundler",

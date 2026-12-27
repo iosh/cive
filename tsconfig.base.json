@@ -11,9 +11,6 @@
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
 
-    /* Emit */
-    "importHelpers": true,
-
     /* Interop Constraints */
     "verbatimModuleSyntax": true,
     "forceConsistentCasingInFileNames": true,

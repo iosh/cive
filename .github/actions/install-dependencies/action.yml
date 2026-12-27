@@ -1,9 +1,14 @@
 name: "Install dependencies"
-description: "Prepare repository and all dependencies"
+description: "Set up Node.js and install workspace dependencies with pnpm"
 
 runs:
   using: "composite"
   steps:
+    - name: Set up Node.js
+      uses: actions/setup-node@v7.1.0
+      with:
+        node-version: 26
+
     - name: Set up pnpm
       uses: pnpm/action-setup@v6.1.1
       with:
