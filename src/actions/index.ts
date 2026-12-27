@@ -164,18 +164,28 @@ export {
 } from './test/stopImpersonatingAccount.js'
 
 export {
+  type GetContractErrorType,
+  type GetContractParameters,
+  type GetContractReturnType,
+  getContract,
+} from './getContract.js'
+
+export {
+  type CallErrorType,
   type CallParameters,
   type CallReturnType,
   call,
 } from './public/call.js'
 
 export {
+  type CheckBalanceAgainstTransactionErrorType,
   type CheckBalanceAgainstTransactionParameters,
   type CheckBalanceAgainstTransactionReturnType,
   checkBalanceAgainstTransaction,
 } from './public/checkBalanceAgainstTransaction.js'
 
 export {
+  type CreateBlockFilterErrorType,
   type CreateBlockFilterReturnType,
   createBlockFilter,
 } from './public/createBlockFilter.js'
@@ -188,6 +198,7 @@ export {
 } from './public/createContractEventFilter.js'
 
 export {
+  type CreateEventFilterParameters,
   type CreateEventFilterReturnType,
   type CreateEventFilterErrorType,
   createEventFilter,
@@ -211,8 +222,10 @@ export {
   estimateFeesPerGas,
 } from './public/estimateFeesPerGas.js'
 export {
-  type FormattedCall,
+  type EstimateGasAndCollateralErrorType,
+  type EstimateGasAndCollateralParameters,
   type EstimateGasAndCollateralReturnType,
+  type FormattedCall,
   estimateGasAndCollateral,
 } from './public/estimateGasAndCollateral.js'
 export {
@@ -293,9 +306,15 @@ export {
 export {
   type GetCodeParameters,
   type GetCodeReturnType,
-  type GetBytecodeErrorType,
+  type GetCodeErrorType,
   getCode,
 } from './public/getCode.js'
+export {
+  type GetCollateralForStorageErrorType,
+  type GetCollateralForStorageParameters,
+  type GetCollateralForStorageReturnType,
+  getCollateralForStorage,
+} from './public/getCollateralForStorage.js'
 export {
   type GetCollateralInfoParameters,
   type GetCollateralInfoReturnType,
@@ -339,6 +358,7 @@ export {
   getFeeHistory,
 } from './public/getFeeHistory.js'
 export {
+  type GetFilterChangesErrorType,
   type GetFilterChangesParameters,
   type GetFilterChangesReturnType,
   getFilterChanges,
@@ -351,7 +371,7 @@ export {
 } from './public/getFilterLogs.js'
 export {
   type GetGasPriceReturnType,
-  type GetGaspriceErrorType,
+  type GetGasPriceErrorType,
   getGasPrice,
 } from './public/getGasPrice.js'
 export {
@@ -372,8 +392,8 @@ export {
   getNextNonce,
 } from './public/getNextNonce.js'
 export {
-  type GetParamsFormVoteParameters,
-  type GetParamsFormVoteReturnType,
+  type GetParamsFromVoteParameters,
+  type GetParamsFromVoteReturnType,
   getParamsFromVote,
 } from './public/getParamsFromVote.js'
 export {
@@ -388,7 +408,7 @@ export {
 } from './public/getPoSAccountByPowAddress.js'
 export {
   type GetPoSBlockParameters,
-  type GetPosBlockReturnType,
+  type GetPoSBlockReturnType,
   getPoSBlock,
 } from './public/getPoSBlock.js'
 export {
@@ -429,8 +449,8 @@ export {
 export {
   type GetSponsorInfoParameters,
   type GetSponsorInfoReturnType,
-  type GetSponsorErrorType,
-  GetSponsorInfo,
+  type GetSponsorInfoErrorType,
+  getSponsorInfo,
 } from './public/getSponsorInfo.js'
 export {
   type GetStakingBalanceParameters,
@@ -446,12 +466,12 @@ export {
 export {
   type GetStorageAtParameters,
   type GetStorageAtReturnType,
-  GetStorageAt,
+  getStorageAt,
 } from './public/getStorageAt.js'
 export {
   type GetStorageRootParameters,
   type GetStorageRootReturnType,
-  GetStorageRoot,
+  getStorageRoot,
 } from './public/getStorageRoot.js'
 export {
   type GetSupplyInfoParameters,
@@ -540,6 +560,13 @@ export {
   type WatchEpochNumberErrorType,
   watchEpochNumber,
 } from './public/watchEpochNumber.js'
+
+export {
+  type MulticallErrorType,
+  type MulticallParameters,
+  type MulticallReturnType,
+  multicall,
+} from './public/multicall.js'
 
 export {
   type VerifyHashParameters,

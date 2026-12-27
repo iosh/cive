@@ -6,7 +6,7 @@ import { deployTest20 } from '../../../test/src/utils.js'
 import { parseCFX } from '../../utils/unit/parseCFX.js'
 import { mine } from '../test/mine.js'
 import { writeContract } from '../wallet/writeContract.js'
-import { GetStorageAt } from './getStorageAt.js'
+import { getStorageAt } from './getStorageAt.js'
 
 const client = devConflux.getClient({
   account: getTestAccount(accounts[0]),
@@ -30,7 +30,7 @@ test('default', async () => {
   })
   await mine(client, { blocks: 5 })
   expect(
-    await GetStorageAt(client, { address: contractCreated!, slot: '0x2' }),
+    await getStorageAt(client, { address: contractCreated!, slot: '0x2' }),
   ).toMatchInlineSnapshot(
     `"0x0000000000000000000000000000000000000000000000008ac7230489e80000"`,
   )

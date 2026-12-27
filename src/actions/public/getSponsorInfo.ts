@@ -26,12 +26,12 @@ export type GetSponsorInfoParameters = {
 )
 
 export type GetSponsorInfoReturnType = Sponsor
-export type GetSponsorErrorType =
+export type GetSponsorInfoErrorType =
   | RequestErrorType
   | NumberToHexErrorType
   | ErrorType
 
-export async function GetSponsorInfo<TChain extends Chain | undefined>(
+export async function getSponsorInfo<TChain extends Chain | undefined>(
   client: Client<Transport, TChain>,
   { address, epochNumber, epochTag = 'latest_state' }: GetSponsorInfoParameters,
 ): Promise<GetSponsorInfoReturnType> {

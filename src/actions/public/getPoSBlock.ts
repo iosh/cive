@@ -25,7 +25,7 @@ export type GetPoSBlockParameters =
       blockNumber?: bigint | undefined
     }
 
-export type GetPosBlockReturnType = PoSBlock
+export type GetPoSBlockReturnType = PoSBlock
 
 export async function getPoSBlock<TChain extends Chain | undefined>(
   client: Client<Transport, TChain>,
@@ -34,7 +34,7 @@ export async function getPoSBlock<TChain extends Chain | undefined>(
     blockNumber,
     blockTag = 'latest_voted',
   }: GetPoSBlockParameters = {},
-): Promise<GetPosBlockReturnType> {
+): Promise<GetPoSBlockReturnType> {
   let block: RpcPoSBlock | null = null
 
   if (blockHash) {

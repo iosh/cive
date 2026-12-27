@@ -188,8 +188,8 @@ import {
   getNextNonce,
 } from '../../actions/public/getNextNonce.js'
 import {
-  type GetParamsFormVoteParameters,
-  type GetParamsFormVoteReturnType,
+  type GetParamsFromVoteParameters,
+  type GetParamsFromVoteReturnType,
   getParamsFromVote,
 } from '../../actions/public/getParamsFromVote.js'
 import {
@@ -204,7 +204,7 @@ import {
 } from '../../actions/public/getPoSAccountByPowAddress.js'
 import {
   type GetPoSBlockParameters,
-  type GetPosBlockReturnType,
+  type GetPoSBlockReturnType,
   getPoSBlock,
 } from '../../actions/public/getPoSBlock.js'
 import {
@@ -242,9 +242,9 @@ import {
   getSkippedBlocksByEpoch,
 } from '../../actions/public/getSkippedBlocksByEpoch.js'
 import {
-  GetSponsorInfo,
   type GetSponsorInfoParameters,
   type GetSponsorInfoReturnType,
+  getSponsorInfo,
 } from '../../actions/public/getSponsorInfo.js'
 import {
   type GetStakingBalanceParameters,
@@ -256,14 +256,14 @@ import {
   getStatus,
 } from '../../actions/public/getStatus.js'
 import {
-  GetStorageAt,
   type GetStorageAtParameters,
   type GetStorageAtReturnType,
+  getStorageAt,
 } from '../../actions/public/getStorageAt.js'
 import {
-  GetStorageRoot,
   type GetStorageRootParameters,
   type GetStorageRootReturnType,
+  getStorageRoot,
 } from '../../actions/public/getStorageRoot.js'
 import {
   type GetSupplyInfoParameters,
@@ -758,12 +758,12 @@ export type PublicActions<
   /**
    *  Returns DAO vote params info
    * - JSON-RPC Method: [`cfx_getParamsFromVote`](https://doc.confluxnetwork.org/docs/core/build/json-rpc/cfx-namespace#cfx_getparamsfromvote)
-   * @param args - {@link GetParamsFormVoteParameters}
-   * @returns - {@link GetParamsFormVoteReturnType}
+   * @param args - {@link GetParamsFromVoteParameters}
+   * @returns - {@link GetParamsFromVoteReturnType}
    */
   getParamsFromVote: (
-    args?: GetParamsFormVoteParameters,
-  ) => Promise<GetParamsFormVoteReturnType>
+    args?: GetParamsFromVoteParameters,
+  ) => Promise<GetParamsFromVoteReturnType>
 
   /**
    * This function creates a log filter for tracking usage. It returns a log filter ID, which can be employed through the cfx_getFilterChanges command to retrieve logs newly generated from recently executed transactions. The from* field in this context will be disregarded by this RPC (Remote Procedure Call). This function can also be used via cfx_getFilterLogs to retrieve all logs that match the filter criteria. In this instance, the from* fields are considered.
@@ -916,10 +916,10 @@ export type PublicActions<
    * Get block information by its hash value
    * - JSON-RPC Method: [`pos_getBlockByHash`](https://doc.confluxnetwork.org/docs/core/build/json-rpc/pos_rpc#pos_getblockbyhash)
    * - JSON-RPC Method: [`pos_getBlockByNumber`](https://doc.confluxnetwork.org/docs/core/build/json-rpc/pos_rpc#pos_getblockbynumber)
-   * @param args - {@link GetPosBlockParameters}
-   * @returns - {@link GetPosBlockReturnType}
+   * @param args - {@link GetPoSBlockParameters}
+   * @returns - {@link GetPoSBlockReturnType}
    */
-  getPoSBlock: (args?: GetPoSBlockParameters) => Promise<GetPosBlockReturnType>
+  getPoSBlock: (args?: GetPoSBlockParameters) => Promise<GetPoSBlockReturnType>
 
   /**
    * returns the rewards information of a PoS epoch
@@ -1184,9 +1184,9 @@ export function publicActions<
     getCollateralForStorage: (args) => getCollateralForStorage(client, args),
     getAdmin: (args) => getAdmin(client, args),
     getCode: (args) => getCode(client, args),
-    getStorageAt: (args) => GetStorageAt(client, args),
-    getStorageRoot: (args) => GetStorageRoot(client, args),
-    getSponsorInfo: (args) => GetSponsorInfo(client, args),
+    getStorageAt: (args) => getStorageAt(client, args),
+    getStorageRoot: (args) => getStorageRoot(client, args),
+    getSponsorInfo: (args) => getSponsorInfo(client, args),
     getNextNonce: (args) => getNextNonce(client, args),
     call: (args) => call(client, args),
     estimateGasAndCollateral: (args) => estimateGasAndCollateral(client, args),

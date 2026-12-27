@@ -1,4 +1,4 @@
-// biome-ignore lint/performance/noBarrelFile: <explanation>
+// biome-ignore lint/performance/noBarrelFile: entrypoint module
 export {
   type Abi,
   type AbiFunction,
@@ -37,15 +37,37 @@ export {
   parseAbiParameters,
 } from './types/abitype.js'
 
-export { http, webSocket, type Transport } from './clients/transports/index.js'
+export {
+  createTransport,
+  type CreateTransportErrorType,
+  type Transport,
+  type TransportConfig,
+} from './clients/transports/createTransport.js'
+export {
+  http,
+  type HttpTransport,
+  type HttpTransportConfig,
+  type HttpTransportErrorType,
+} from './clients/transports/http.js'
+export {
+  webSocket,
+  type WebSocketTransport,
+  type WebSocketTransportConfig,
+  type WebSocketTransportErrorType,
+} from './clients/transports/webSocket.js'
 export {
   fallback,
   type FallbackTransportConfig,
   type FallbackTransport,
   type FallbackTransportErrorType,
 } from './clients/transports/fallback.js'
-export { custom } from './clients/transports/custom.js'
-export { mainnet, testnet } from './chains/index.js'
+export {
+  custom,
+  type CustomTransport,
+  type CustomTransportConfig,
+  type CustomTransportErrorType,
+} from './clients/transports/custom.js'
+export { localhostNode, mainnet, testnet } from './chains/index.js'
 
 export type {
   Chain,
@@ -72,8 +94,14 @@ export {
   rpcSchema,
 } from './clients/createClient.js'
 
-export { publicActions } from './clients/decorators/public.js'
-export { walletActions } from './clients/decorators/wallet.js'
+export {
+  type PublicActions,
+  publicActions,
+} from './clients/decorators/public.js'
+export {
+  type WalletActions,
+  walletActions,
+} from './clients/decorators/wallet.js'
 export { type TestActions, testActions } from './clients/decorators/test.js'
 
 export {
@@ -453,18 +481,21 @@ export {
 } from './actions/test/stopImpersonatingAccount.js'
 
 export {
+  type CallErrorType,
   type CallParameters,
   type CallReturnType,
   call,
 } from './actions/public/call.js'
 
 export {
+  type CheckBalanceAgainstTransactionErrorType,
   type CheckBalanceAgainstTransactionParameters,
   type CheckBalanceAgainstTransactionReturnType,
   checkBalanceAgainstTransaction,
 } from './actions/public/checkBalanceAgainstTransaction.js'
 
 export {
+  type CreateBlockFilterErrorType,
   type CreateBlockFilterReturnType,
   createBlockFilter,
 } from './actions/public/createBlockFilter.js'
@@ -477,6 +508,7 @@ export {
 } from './actions/public/createContractEventFilter.js'
 
 export {
+  type CreateEventFilterParameters,
   type CreateEventFilterReturnType,
   type CreateEventFilterErrorType,
   createEventFilter,
@@ -500,8 +532,10 @@ export {
   estimateFeesPerGas,
 } from './actions/public/estimateFeesPerGas.js'
 export {
-  type FormattedCall,
+  type EstimateGasAndCollateralErrorType,
+  type EstimateGasAndCollateralParameters,
   type EstimateGasAndCollateralReturnType,
+  type FormattedCall,
   estimateGasAndCollateral,
 } from './actions/public/estimateGasAndCollateral.js'
 export {
@@ -582,9 +616,15 @@ export {
 export {
   type GetCodeParameters,
   type GetCodeReturnType,
-  type GetBytecodeErrorType,
+  type GetCodeErrorType,
   getCode,
 } from './actions/public/getCode.js'
+export {
+  type GetCollateralForStorageErrorType,
+  type GetCollateralForStorageParameters,
+  type GetCollateralForStorageReturnType,
+  getCollateralForStorage,
+} from './actions/public/getCollateralForStorage.js'
 export {
   type GetCollateralInfoParameters,
   type GetCollateralInfoReturnType,
@@ -628,6 +668,7 @@ export {
   getFeeHistory,
 } from './actions/public/getFeeHistory.js'
 export {
+  type GetFilterChangesErrorType,
   type GetFilterChangesParameters,
   type GetFilterChangesReturnType,
   getFilterChanges,
@@ -640,7 +681,7 @@ export {
 } from './actions/public/getFilterLogs.js'
 export {
   type GetGasPriceReturnType,
-  type GetGaspriceErrorType,
+  type GetGasPriceErrorType,
   getGasPrice,
 } from './actions/public/getGasPrice.js'
 export {
@@ -661,8 +702,8 @@ export {
   getNextNonce,
 } from './actions/public/getNextNonce.js'
 export {
-  type GetParamsFormVoteParameters,
-  type GetParamsFormVoteReturnType,
+  type GetParamsFromVoteParameters,
+  type GetParamsFromVoteReturnType,
   getParamsFromVote,
 } from './actions/public/getParamsFromVote.js'
 export {
@@ -677,7 +718,7 @@ export {
 } from './actions/public/getPoSAccountByPowAddress.js'
 export {
   type GetPoSBlockParameters,
-  type GetPosBlockReturnType,
+  type GetPoSBlockReturnType,
   getPoSBlock,
 } from './actions/public/getPoSBlock.js'
 export {
@@ -718,8 +759,8 @@ export {
 export {
   type GetSponsorInfoParameters,
   type GetSponsorInfoReturnType,
-  type GetSponsorErrorType,
-  GetSponsorInfo,
+  type GetSponsorInfoErrorType,
+  getSponsorInfo,
 } from './actions/public/getSponsorInfo.js'
 export {
   type GetStakingBalanceParameters,
@@ -735,12 +776,12 @@ export {
 export {
   type GetStorageAtParameters,
   type GetStorageAtReturnType,
-  GetStorageAt,
+  getStorageAt,
 } from './actions/public/getStorageAt.js'
 export {
   type GetStorageRootParameters,
   type GetStorageRootReturnType,
-  GetStorageRoot,
+  getStorageRoot,
 } from './actions/public/getStorageRoot.js'
 export {
   type GetSupplyInfoParameters,
@@ -923,7 +964,9 @@ export {
 } from './actions/wallet/signMessage.js'
 
 export {
+  type SignTransactionRequest,
   type SignTransactionParameters,
+  type SignTransactionReturnType,
   type SignTransactionErrorType,
   signTransaction,
 } from './actions/wallet/signTransaction.js'

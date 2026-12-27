@@ -25,7 +25,7 @@ export type GetStorageAtParameters = {
 
 export type GetStorageAtReturnType = Hex | null
 
-export async function GetStorageAt<TChain extends Chain | undefined>(
+export async function getStorageAt<TChain extends Chain | undefined>(
   client: Client<Transport, TChain>,
   {
     address,

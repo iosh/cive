@@ -6,7 +6,7 @@ import type { ErrorType } from '../../errors/utils.js'
 import type { Chain } from '../../types/chain.js'
 
 export type GetGasPriceReturnType = bigint
-export type GetGaspriceErrorType = RequestErrorType | ErrorType
+export type GetGasPriceErrorType = RequestErrorType | ErrorType
 
 /**
  * Returns the current price per gas in Drip.

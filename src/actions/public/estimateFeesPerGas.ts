@@ -24,7 +24,7 @@ import { getAction } from '../../utils/getAction.js'
 import type { PrepareTransactionRequestParameters } from '../wallet/prepareTransactionRequest.js'
 import { estimateMaxPriorityFeePerGas } from './estimateMaxPriorityFeePerGas.js'
 import { getBlock } from './getBlock.js'
-import { type GetGaspriceErrorType, getGasPrice } from './getGasPrice.js'
+import { type GetGasPriceErrorType, getGasPrice } from './getGasPrice.js'
 
 export type EstimateFeesPerGasParameters<
   chain extends Chain | undefined = Chain | undefined,
@@ -51,7 +51,7 @@ export type EstimateFeesPerGasReturnType<
 export type EstimateFeesPerGasErrorType =
   | BaseFeeScalarErrorType
   | EstimateMaxPriorityFeePerGasErrorType
-  | GetGaspriceErrorType
+  | GetGasPriceErrorType
   | Eip1559FeesNotSupportedErrorType
   | ErrorType
 

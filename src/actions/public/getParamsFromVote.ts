@@ -4,7 +4,7 @@ import type { Transport } from '../../clients/transports/createTransport.js'
 import type { EpochNumber, EpochTag } from '../../types/block.js'
 import type { Chain } from '../../types/chain.js'
 
-export type GetParamsFormVoteParameters =
+export type GetParamsFromVoteParameters =
   | {
       /**
        * @default 'latest_state'
@@ -17,7 +17,7 @@ export type GetParamsFormVoteParameters =
       epochNumber?: EpochNumber | undefined
     }
 
-export type GetParamsFormVoteReturnType = {
+export type GetParamsFromVoteReturnType = {
   powBaseReward: bigint
   interestRate: bigint
   storagePointProp: bigint
@@ -26,8 +26,8 @@ export type GetParamsFormVoteReturnType = {
 
 export async function getParamsFromVote<TChain extends Chain | undefined>(
   client: Client<Transport, TChain>,
-  { epochNumber, epochTag = 'latest_state' }: GetParamsFormVoteParameters = {},
-): Promise<GetParamsFormVoteReturnType> {
+  { epochNumber, epochTag = 'latest_state' }: GetParamsFromVoteParameters = {},
+): Promise<GetParamsFromVoteReturnType> {
   const _epochNumber =
     typeof epochNumber !== 'undefined' ? numberToHex(epochNumber) : undefined
 

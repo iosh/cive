@@ -6,7 +6,7 @@ import { createClient } from '../../clients/createClient.js'
 import { custom } from '../../clients/transports/custom.js'
 import { mine } from '../test/mine.js'
 import { getBlock } from './getBlock.js'
-import { GetStorageRoot } from './getStorageRoot.js'
+import { getStorageRoot } from './getStorageRoot.js'
 
 const client = devConflux.getClient({
   account: getTestAccount(accounts[0]),
@@ -22,7 +22,7 @@ afterAll(async () => {
 test('default', async () => {
   const { contractCreated } = await deployTest20(client)
 
-  const contractRoot = await GetStorageRoot(client, {
+  const contractRoot = await getStorageRoot(client, {
     address: contractCreated!,
   })
   expect(contractRoot).not.toBeNull()
@@ -33,7 +33,7 @@ test('default', async () => {
   ])
   expect(contractRoot?.delta).toMatch(/^0x/)
 
-  const eoaRoot = await GetStorageRoot(client, {
+  const eoaRoot = await getStorageRoot(client, {
     address: accounts[0].base32Address,
   })
   expect(eoaRoot).not.toBeNull()
@@ -48,25 +48,25 @@ test('epoch tag', async () => {
   const { contractCreated } = await deployTest20(client)
   await mine(client, { blocks: 100 })
   expect(
-    await GetStorageRoot(client, {
+    await getStorageRoot(client, {
       address: contractCreated!,
       epochTag: 'earliest',
     }),
   ).toBeDefined()
   expect(
-    await GetStorageRoot(client, {
+    await getStorageRoot(client, {
       address: contractCreated!,
       epochTag: 'latest_checkpoint',
     }),
   ).toBeDefined()
   expect(
-    await GetStorageRoot(client, {
+    await getStorageRoot(client, {
       address: contractCreated!,
       epochTag: 'latest_confirmed',
     }),
   ).toBeDefined()
   expect(
-    await GetStorageRoot(client, {
+    await getStorageRoot(client, {
       address: contractCreated!,
       epochTag: 'latest_state',
     }),
@@ -77,7 +77,7 @@ test('epoch number', async () => {
   const { contractCreated } = await deployTest20(client)
   const block = await getBlock(client)
   expect(
-    await GetStorageRoot(client, {
+    await getStorageRoot(client, {
       address: contractCreated!,
       epochNumber: block.epochNumber,
     }),
@@ -91,7 +91,7 @@ test('behavior: returns null', async () => {
   })
 
   expect(
-    await GetStorageRoot(mockClient, {
+    await getStorageRoot(mockClient, {
       address: accounts[0].base32Address,
     }),
   ).toBeNull()

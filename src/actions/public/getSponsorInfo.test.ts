@@ -9,7 +9,7 @@ import { hexAddressToBase32 } from '../../utils/address/hexAddressToBase32.js'
 import { parseCFX } from '../../utils/unit/parseCFX.js'
 import { mine } from '../test/mine.js'
 import { writeContract } from '../wallet/writeContract.js'
-import { GetSponsorInfo } from './getSponsorInfo.js'
+import { getSponsorInfo } from './getSponsorInfo.js'
 
 let test20Address: Address
 const client = devConflux.getClient({ account: getTestAccount(accounts[0]) })
@@ -25,7 +25,7 @@ afterAll(async () => {
 
 test('default', async () => {
   expect(
-    await GetSponsorInfo(client, { address: test20Address }),
+    await getSponsorInfo(client, { address: test20Address }),
   ).toMatchInlineSnapshot(`
     {
       "availableStoragePoints": 0n,
@@ -61,7 +61,7 @@ test('default', async () => {
   await mine(client, { blocks: 5 })
 
   expect(
-    await GetSponsorInfo(client, { address: test20Address }),
+    await getSponsorInfo(client, { address: test20Address }),
   ).toMatchInlineSnapshot(`
     {
       "availableStoragePoints": 7680n,
@@ -77,7 +77,7 @@ test('default', async () => {
 
 test('epochTag', async () => {
   expect(
-    await GetSponsorInfo(client, {
+    await getSponsorInfo(client, {
       address: test20Address,
       epochTag: 'earliest',
     }),
@@ -93,7 +93,7 @@ test('epochTag', async () => {
     }
   `)
   expect(
-    await GetSponsorInfo(client, {
+    await getSponsorInfo(client, {
       address: test20Address,
       epochTag: 'latest_checkpoint',
     }),
@@ -109,7 +109,7 @@ test('epochTag', async () => {
     }
   `)
   expect(
-    await GetSponsorInfo(client, {
+    await getSponsorInfo(client, {
       address: test20Address,
       epochTag: 'latest_confirmed',
     }),
@@ -125,7 +125,7 @@ test('epochTag', async () => {
     }
   `)
   expect(
-    await GetSponsorInfo(client, {
+    await getSponsorInfo(client, {
       address: test20Address,
       epochTag: 'latest_state',
     }),
@@ -145,7 +145,7 @@ test('epochTag', async () => {
 test('epochNumber', async () => {
   await mine(client, { blocks: 20 })
   expect(
-    await GetSponsorInfo(client, {
+    await getSponsorInfo(client, {
       address: test20Address,
       epochNumber: 10n,
     }),
@@ -162,7 +162,7 @@ test('epochNumber', async () => {
   `)
 
   expect(
-    await GetSponsorInfo(client, {
+    await getSponsorInfo(client, {
       address: test20Address,
       epochNumber: 15n,
     }),

@@ -26,7 +26,7 @@ export type GetCodeParameters = {
 
 export type GetCodeReturnType = Hex | undefined
 
-export type GetBytecodeErrorType =
+export type GetCodeErrorType =
   | NumberToHexErrorType
   | RequestErrorType
   | ErrorType

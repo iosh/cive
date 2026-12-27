@@ -28,7 +28,7 @@ export type GetStorageRootReturnType = {
   snapshot: Hex | null
 } | null
 
-export async function GetStorageRoot<TChain extends Chain | undefined>(
+export async function getStorageRoot<TChain extends Chain | undefined>(
   client: Client<Transport, TChain>,
   { address, epochNumber, epochTag = 'latest_state' }: GetStorageRootParameters,
 ): Promise<GetStorageRootReturnType> {
