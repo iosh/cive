@@ -10,7 +10,6 @@ import type { RequestErrorType } from 'viem/utils'
 import type { Address } from '../../accounts/types.js'
 import type { Client } from '../../clients/createClient.js'
 import type { Transport } from '../../clients/transports/createTransport.js'
-import { ChainIdNotFoundError } from '../../errors/chain.js'
 import type { ErrorType } from '../../errors/utils.js'
 import type { AbiEvent } from '../../types/abitype.js'
 import type { EpochNumber, EpochTag } from '../../types/block.js'
@@ -26,6 +25,7 @@ import {
   encodeEventTopics,
 } from '../../utils/abi/encodeEventTopics.js'
 import { parseEventLogs } from '../../utils/abi/parseEventLogs.js'
+import { decodeBase32Address } from '../../utils/address/decodeBase32Address.js'
 import { formatLog } from '../../utils/formatters/log.js'
 
 export type GetLogsParameters<
@@ -151,10 +151,6 @@ export async function getLogs<
   const strict = strict_ ?? false
 
   const events = events_ ?? (event ? [event] : undefined)
-  // TODO: update this
-  if (typeof client.chain === 'undefined' || !('id' in client.chain)) {
-    throw new ChainIdNotFoundError()
-  }
   let topics: LogTopic[] = []
   if (events) {
     const encoded = (events as AbiEvent[]).flatMap((event) =>
@@ -198,12 +194,14 @@ export async function getLogs<
 
   const formattedLogs = logs.map((log) => formatLog(log))
 
-  if (!events)
+  if (!events || formattedLogs.length === 0)
     return formattedLogs as GetLogsReturnType<TAbiEvent, TAbiEvents, TStrict>
   return parseEventLogs({
     abi: events,
     logs: formattedLogs,
     strict,
-    networkId: client.chain.id,
+    networkId:
+      client.chain?.id ??
+      decodeBase32Address({ address: formattedLogs[0].address }).networkId,
   }) as unknown as GetLogsReturnType<TAbiEvent, TAbiEvents, TStrict>
 }

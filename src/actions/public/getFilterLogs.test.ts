@@ -13,6 +13,7 @@ import { accounts, getTestAccount } from '../../../test/src/constants.js'
 import { Test20 } from '../../../test/src/contracts/Test20.js'
 import { deployTest20 } from '../../../test/src/utils.js'
 import type { Address } from '../../accounts/types.js'
+import { createClient } from '../../clients/createClient.js'
 
 import { mine } from '../test/mine.js'
 
@@ -98,9 +99,12 @@ describe('contract events', () => {
 })
 
 describe('args: eventName', () => {
-  test('no args', async () => {
+  test('decodes event addresses without client.chain', async () => {
+    const chainlessClient = createClient({
+      transport: devConflux.clientConfig.transport,
+    })
     const block = await getBlock(client)
-    const filter = await createContractEventFilter(client, {
+    const filter = await createContractEventFilter(chainlessClient, {
       abi: Test20.abi,
       eventName: 'Transfer',
       fromEpoch: block.epochNumber,
@@ -127,7 +131,7 @@ describe('args: eventName', () => {
     })
     await mine(client, { blocks: 5 })
     await mine(client, { blocks: 10 })
-    const logs = await getFilterLogs(client, {
+    const logs = await getFilterLogs(chainlessClient, {
       filter,
     })
 
@@ -139,6 +143,7 @@ describe('args: eventName', () => {
     expect(logs.length).toBe(2)
     expect(logs[0].address).toBe(Test20Address)
     expect(logs[0].eventName).toEqual('Transfer')
+    expect(logs[0].args).toMatchObject({ to: accounts[0].base32Address })
     expect(logs[1].eventName).toEqual('Transfer')
   })
 })

@@ -2,7 +2,6 @@ import type { DecodeEventLogErrorType, FormatLogErrorType, Hash } from 'viem'
 import type { RequestErrorType } from 'viem/utils'
 import type { Client } from '../../clients/createClient.js'
 import type { Transport } from '../../clients/transports/createTransport.js'
-import { ChainIdNotFoundError } from '../../errors/chain.js'
 import type { ErrorType } from '../../errors/utils.js'
 import type { Abi, AbiEvent, ExtractAbiEvent } from '../../types/abitype.js'
 import type { Chain } from '../../types/chain.js'
@@ -10,6 +9,7 @@ import type { Filter, FilterRevert, FilterType } from '../../types/filter.js'
 import type { Log } from '../../types/log.js'
 import type { RpcLog } from '../../types/rpc.js'
 import { parseEventLogs } from '../../utils/abi/parseEventLogs.js'
+import { decodeBase32Address } from '../../utils/address/decodeBase32Address.js'
 import { formatLog } from '../../utils/formatters/log.js'
 
 export type GetFilterChangesParameters<
@@ -54,10 +54,6 @@ export async function getFilterChanges<
   }: GetFilterChangesParameters<TFilterType, TAbi, TEventName, TStrict>,
 ): Promise<GetFilterChangesReturnType<TFilterType, TAbi, TEventName, TStrict>> {
   const strict = 'strict' in filter && filter.strict
-  // TODO: update this
-  if (typeof client.chain === 'undefined' || !('id' in client.chain)) {
-    throw new ChainIdNotFoundError()
-  }
   const logs = await filter.request({
     method: 'cfx_getFilterChanges',
     params: [filter.id],
@@ -72,6 +68,7 @@ export async function getFilterChanges<
     >
 
   const abi = 'abi' in filter ? filter.abi : undefined
+  let networkId = client.chain?.id
   const result: (Log | FilterRevert)[] = []
   for (const item of logs) {
     if (typeof item === 'object' && item !== null && 'revertTo' in item) {
@@ -83,11 +80,14 @@ export async function getFilterChanges<
       result.push(formattedLog)
       continue
     }
+    networkId ??= decodeBase32Address({
+      address: formattedLog.address,
+    }).networkId
     const parsed = parseEventLogs({
       abi,
       logs: [formattedLog],
       strict,
-      networkId: client.chain.id,
+      networkId,
     })
     if (parsed[0]) result.push(parsed[0])
   }

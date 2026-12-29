@@ -6,7 +6,6 @@ import {
 import type { Account } from '../../accounts/types.js'
 import type { Client } from '../../clients/createClient.js'
 import type { Transport } from '../../clients/transports/createTransport.js'
-import { ChainIdNotFoundError } from '../../errors/chain.js'
 import {
   type GetContractErrorReturnType,
   getContractError,
@@ -39,6 +38,7 @@ import { getAction } from '../../utils/getAction.js'
 import {
   type DecodeFunctionResultErrorType,
   type EncodeFunctionDataErrorType,
+  decodeBase32Address,
   decodeFunctionResult,
   encodeFunctionData,
 } from '../../utils/index.js'
@@ -224,10 +224,9 @@ export async function simulateContract<
     ? parseAccount(callRequest.account)
     : client.account
   const calldata = encodeFunctionData({ abi, args, functionName })
-  // TODO: update this
-  if (typeof client.chain === 'undefined' || !('id' in client.chain)) {
-    throw new ChainIdNotFoundError()
-  }
+  const networkId =
+    client.chain?.id ?? decodeBase32Address({ address }).networkId
+
   try {
     const { data } = await getAction(
       client,
@@ -241,7 +240,7 @@ export async function simulateContract<
       account,
     })
     const result = decodeFunctionResult({
-      networkId: client.chain.id,
+      networkId,
       abi,
       args,
       functionName,

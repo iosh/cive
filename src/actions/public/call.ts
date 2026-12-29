@@ -8,6 +8,7 @@ import {
   type Hex,
   type NumberToHexErrorType,
   RawContractError,
+  decodeFunctionResult,
   multicall3Abi,
   numberToHex,
 } from 'viem'
@@ -20,14 +21,12 @@ import {
 import type { Client } from '../../clients/createClient.js'
 import type { Transport } from '../../clients/transports/createTransport.js'
 import { aggregate3Signature } from '../../constants/contract.js'
-import { ChainIdNotFoundError } from '../../errors/chain.js'
 import type { ErrorType } from '../../errors/utils.js'
 import type { EpochNumber, EpochTag } from '../../types/block.js'
 import type { Chain } from '../../types/chain.js'
 import type { RpcTransactionRequest } from '../../types/rpc.js'
 import type { TransactionRequest } from '../../types/transaction.js'
 import type { ExactPartial, UnionOmit } from '../../types/utils.js'
-import { decodeFunctionResult } from '../../utils/abi/decodeFunctionResult.js'
 import { encodeFunctionData } from '../../utils/abi/encodeFunctionData.js'
 import { getChainContractAddress } from '../../utils/chain/getChainContractAddress.js'
 import { ChainDoesNotSupportContract } from '../../utils/errors/chain.js'
@@ -251,16 +250,10 @@ async function scheduleMulticall<TChain extends Chain | undefined>(
           block,
         ],
       })
-      // TODO: update this
-      if (typeof client.chain === 'undefined' || !('id' in client.chain)) {
-        throw new ChainIdNotFoundError()
-      }
       return decodeFunctionResult({
         abi: multicall3Abi,
-        args: [calls],
         functionName: 'aggregate3',
         data: data || '0x',
-        networkId: client.chain.id,
       })
     },
   })

@@ -12,6 +12,7 @@ import {
   deployTest721,
 } from '../../../test/src/utils.js'
 import { getNextNonce, simulateContract } from '../../actions/index.js'
+import { createClient } from '../../clients/createClient.js'
 import { create2FactoryAddress } from '../../constants/contract.js'
 import { encodeDeployData } from '../abi/encodeDeployData.js'
 import { getContractAddress } from './getContractAddress.js'
@@ -143,14 +144,18 @@ describe('create2', () => {
     expect(result).toEqual(contractAddress)
   })
 
-  test('pre deploy create2', async () => {
+  test('pre-deployed factory without client.chain', async () => {
+    const chainlessClient = createClient({
+      account: sourceAccount,
+      transport: devConflux.clientConfig.transport,
+    })
     const data = encodeDeployData({
       abi: Test20.abi,
       bytecode: Test20.bytecode,
       args: [sourceAccount.address],
     })
 
-    const { result } = await simulateContract(client, {
+    const { result } = await simulateContract(chainlessClient, {
       address: hexAddressToBase32({
         hexAddress: create2FactoryAddress,
         networkId: accounts[0].netId,

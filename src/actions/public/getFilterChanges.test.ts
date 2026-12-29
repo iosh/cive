@@ -14,6 +14,7 @@ import { accounts, getTestAccount } from '../../../test/src/constants.js'
 import { Test20 } from '../../../test/src/contracts/Test20.js'
 import { deployTest20 } from '../../../test/src/utils.js'
 import type { Address } from '../../accounts/types.js'
+import { createClient } from '../../clients/createClient.js'
 import type { FilterRevert } from '../../types/filter.js'
 import type { Log } from '../../types/log.js'
 import type { Hash } from '../../types/misc.js'
@@ -347,9 +348,12 @@ describe('events', () => {
     expect(nextLogs[0].eventName).toEqual('Transfer')
   })
 
-  test('behavior: reorg emits revertTo', async () => {
+  test('decodes logs after revertTo without client.chain', async () => {
+    const chainlessClient = createClient({
+      transport: devConflux.clientConfig.transport,
+    })
     const rawFilter = await createEventFilter(client)
-    const contractFilter = await createContractEventFilter(client, {
+    const contractFilter = await createContractEventFilter(chainlessClient, {
       abi: Test20.abi,
       eventName: 'Transfer',
     })
@@ -363,7 +367,7 @@ describe('events', () => {
     await mine(client, { blocks: 6 })
 
     const initialRaw = await getFilterChanges(client, { filter: rawFilter })
-    const initialContract = await getFilterChanges(client, {
+    const initialContract = await getFilterChanges(chainlessClient, {
       filter: contractFilter,
     })
     expect(initialRaw.length).toBe(1)
@@ -379,7 +383,7 @@ describe('events', () => {
     await mine(client, { blocks: 5 })
 
     const rawAfterReorg = await getFilterChanges(client, { filter: rawFilter })
-    const contractAfterReorg = await getFilterChanges(client, {
+    const contractAfterReorg = await getFilterChanges(chainlessClient, {
       filter: contractFilter,
     })
 
@@ -395,6 +399,7 @@ describe('events', () => {
     expect(decodedAfterReorg.length).toBe(contractAfterReorg.length - 1)
     for (const log of decodedAfterReorg) {
       expect(log.eventName).toBe('Transfer')
+      expect(log.args).toMatchObject({ to: accounts[1].base32Address })
     }
   })
 })
