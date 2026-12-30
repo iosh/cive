@@ -119,6 +119,10 @@ export default defineConfig({
                 text: 'watchEpochNumber',
                 link: '/docs/actions/public/watchEpochNumber',
               },
+              {
+                text: 'watchEpochs',
+                link: '/docs/actions/public/watchEpochs',
+              },
             ],
           },
           {
@@ -166,6 +170,10 @@ export default defineConfig({
               {
                 text: 'getLogs',
                 link: '/docs/actions/public/getLogs',
+              },
+              {
+                text: 'watchEvent',
+                link: '/docs/actions/public/watchEvent',
               },
               {
                 text: 'createEventFilter',
@@ -421,6 +429,10 @@ export default defineConfig({
               {
                 text: 'getContractEvents',
                 link: '/docs/contract/getContractEvents',
+              },
+              {
+                text: 'watchContractEvent',
+                link: '/docs/contract/watchContractEvent',
               },
               {
                 text: 'estimateContractGasAndCollateral',

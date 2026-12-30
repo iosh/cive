@@ -554,12 +554,32 @@ export {
   waitForTransactionReceipt,
 } from './public/waitForTransactionReceipt.js'
 export {
+  type WatchContractEventParameters,
+  type WatchContractEventReturnType,
+  type WatchContractEventErrorType,
+  watchContractEvent,
+} from './public/watchContractEvent.js'
+export {
   type OnEpochNumberParameter,
   type WatchEpochNumberParameters,
   type WatchEpochNumberReturnType,
   type WatchEpochNumberErrorType,
   watchEpochNumber,
 } from './public/watchEpochNumber.js'
+export type { Epoch } from '../types/block.js'
+export {
+  type WatchEpochsParameters,
+  type WatchEpochsReturnType,
+  type WatchEpochsErrorType,
+  watchEpochs,
+} from './public/watchEpochs.js'
+export {
+  type OnReorgParameter,
+  type WatchEventParameters,
+  type WatchEventReturnType,
+  type WatchEventErrorType,
+  watchEvent,
+} from './public/watchEvent.js'
 
 export {
   type MulticallErrorType,

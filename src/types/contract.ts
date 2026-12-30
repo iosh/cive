@@ -396,25 +396,28 @@ export type AbiEventParametersToPrimitiveTypes<
                     _options
                   >
                 : never)
-      : // All tuple parameters are named so return as object
-        {
-            [Parameter in Filtered[number] as Parameter extends {
-              name: infer Name extends string
-            }
-              ? Name
-              : never]?:
-              | AbiEventParameterToPrimitiveType<Parameter, _options>
-              | undefined
-          } extends infer Mapped
-        ? Prettify<
-            MaybeRequired<
-              Mapped,
-              _options['Required'] extends boolean
-                ? _options['Required']
-                : false
+      : Filtered extends readonly []
+        ? number extends abiParameters['length']
+          ? readonly unknown[] | Record<string, unknown>
+          : readonly []
+        : {
+              [Parameter in Filtered[number] as Parameter extends {
+                name: infer Name extends string
+              }
+                ? Name
+                : never]?:
+                | AbiEventParameterToPrimitiveType<Parameter, _options>
+                | undefined
+            } extends infer Mapped
+          ? Prettify<
+              MaybeRequired<
+                Mapped,
+                _options['Required'] extends boolean
+                  ? _options['Required']
+                  : false
+              >
             >
-          >
-        : never
+          : never
     : never
 
 // TODO: Speed up by returning immediately as soon as named parameter is found.
@@ -452,7 +455,11 @@ export type AbiEventParameterToPrimitiveType<
   //
   _options extends EventParameterOptions = DefaultEventParameterOptions,
   _type = AbiParameterToPrimitiveType<abiParameter>,
-> = _options['EnableUnion'] extends true ? LogTopicType<_type> : _type
+> = _options['EnableUnion'] extends true
+  ? LogTopicType<_type>
+  : abiParameter extends { indexed: true }
+    ? AbiEventTopicToPrimitiveType<abiParameter, Hex>
+    : _type
 
 type HashedEventTypes = 'bytes' | 'string' | 'tuple' | `${string}[${string}]`
 

@@ -8,7 +8,7 @@ import type { Client } from '../clients/createClient.js'
  * Useful for extracting overridden actions from a client (ie. if a consumer
  * wants to override the `sendTransaction` implementation).
  */
-export function getAction<params extends {}, returnType extends {}>(
+export function getAction<params extends {} | undefined, returnType extends {}>(
   client: Client,
   action: (_: any, params: params) => returnType,
   // Some minifiers drop `Function.prototype.name` or can change function

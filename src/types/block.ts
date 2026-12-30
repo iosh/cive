@@ -128,6 +128,11 @@ export type Block<
     : TQuantity
 }
 
+export type Epoch<TQuantity = bigint> = {
+  epochNumber: TQuantity
+  epochHashesOrdered: Hash[]
+}
+
 export type EpochTag =
   | 'earliest'
   | 'latest_checkpoint'

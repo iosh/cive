@@ -355,10 +355,25 @@ import {
   waitForTransactionReceipt,
 } from '../../actions/public/waitForTransactionReceipt.js'
 import {
+  type WatchContractEventParameters,
+  type WatchContractEventReturnType,
+  watchContractEvent,
+} from '../../actions/public/watchContractEvent.js'
+import {
   type WatchEpochNumberParameters,
   type WatchEpochNumberReturnType,
   watchEpochNumber,
 } from '../../actions/public/watchEpochNumber.js'
+import {
+  type WatchEpochsParameters,
+  type WatchEpochsReturnType,
+  watchEpochs,
+} from '../../actions/public/watchEpochs.js'
+import {
+  type WatchEventParameters,
+  type WatchEventReturnType,
+  watchEvent,
+} from '../../actions/public/watchEvent.js'
 
 import {
   type SendRawTransactionParameters,
@@ -376,11 +391,12 @@ import type {
   MaybeExtractEventArgsFromAbi,
 } from '../../types/contract.js'
 import type { FeeValuesType } from '../../types/fee.js'
+import type { HasTransportType } from '../../types/transport.js'
 import type { Client } from '../createClient.js'
 import type { Transport } from '../transports/createTransport.js'
 
 export type PublicActions<
-  _TTransport extends Transport = Transport,
+  TTransport extends Transport = Transport,
   TChain extends Chain | undefined = Chain | undefined,
   _TAccount extends Account | undefined = Account | undefined,
 > = {
@@ -1106,13 +1122,34 @@ export type PublicActions<
     >,
   ) => Promise<EstimateContractGasAndCollateralReturnType>
 
+  watchContractEvent: <
+    const abi extends Abi | readonly unknown[],
+    eventName extends ContractEventName<abi> | undefined = undefined,
+    strict extends boolean | undefined = undefined,
+  >(
+    args: WatchContractEventParameters<abi, eventName, strict, TTransport>,
+  ) => WatchContractEventReturnType
   /**
    * @param args - {@link WatchEpochNumberParameters}
    * @returns  - {@link WatchEpochNumberReturnType}
    */
   watchEpochNumber: (
-    args: WatchEpochNumberParameters,
+    args: WatchEpochNumberParameters<TTransport>,
   ) => WatchEpochNumberReturnType
+  watchEpochs: (
+    args: HasTransportType<TTransport, 'webSocket'> extends true
+      ? WatchEpochsParameters
+      : never,
+  ) => WatchEpochsReturnType
+  watchEvent: <
+    const abiEvent extends AbiEvent | undefined = undefined,
+    const abiEvents extends
+      | readonly AbiEvent[]
+      | undefined = abiEvent extends AbiEvent ? [abiEvent] : undefined,
+    strict extends boolean | undefined = undefined,
+  >(
+    args: WatchEventParameters<abiEvent, abiEvents, strict, TTransport>,
+  ) => WatchEventReturnType
 
   /**
    * @param args - {@link WaitForTransactionReceiptParameters}
@@ -1249,7 +1286,10 @@ export function publicActions<
     getContractEvents: (args) => getContractEvents(client, args),
     estimateContractGasAndCollateral: (args) =>
       estimateContractGasAndCollateral(client, args as any),
+    watchContractEvent: (args) => watchContractEvent(client, args),
     watchEpochNumber: (args) => watchEpochNumber(client, args),
+    watchEpochs: (args) => watchEpochs(client, args),
+    watchEvent: (args) => watchEvent(client, args),
     waitForTransactionReceipt: (args) =>
       waitForTransactionReceipt(client, args),
     multicall: (args) => multicall(client, args),

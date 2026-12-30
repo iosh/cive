@@ -13,14 +13,10 @@ import type {
   MaybeExtractEventArgsFromAbi,
 } from '../../types/contract.js'
 import type { Filter } from '../../types/filter.js'
-import type { LogTopic } from '../../types/misc.js'
 import type { Prettify } from '../../types/utils.js'
-import {
-  type EncodeEventTopicsErrorType,
-  type EncodeEventTopicsParameters,
-  encodeEventTopics,
-} from '../../utils/abi/encodeEventTopics.js'
+import type { EncodeEventTopicsErrorType } from '../../utils/abi/encodeEventTopics.js'
 import { createFilterRequestScope } from '../../utils/filters/createFilterRequestScope.js'
+import { encodeEventFilterTopics } from './internal/eventFilter.js'
 
 export type CreateEventFilterParameters<
   TAbiEvent extends AbiEvent | undefined = undefined,
@@ -170,20 +166,7 @@ export async function createEventFilter<
     method: 'cfx_newFilter',
   })
 
-  let topics: LogTopic[] = []
-
-  if (events) {
-    const encoded = (events as AbiEvent[]).flatMap((event) =>
-      encodeEventTopics({
-        abi: [event],
-        eventName: (event as AbiEvent).name,
-        args,
-      } as EncodeEventTopicsParameters),
-    )
-    // TODO: Clean up type casting
-    topics = [encoded as LogTopic]
-    if (event) topics = topics[0] as LogTopic[]
-  }
+  const topics = encodeEventFilterTopics({ event, events: events_, args })
 
   const fromBlock_ =
     typeof fromBlock === 'bigint' ? numberToHex(fromBlock) : fromBlock

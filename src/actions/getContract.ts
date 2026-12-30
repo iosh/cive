@@ -1,4 +1,3 @@
-import type { WatchContractEventParameters } from 'viem'
 import type { Account } from '../accounts/types.js'
 import type { Client } from '../clients/createClient.js'
 import type {
@@ -57,6 +56,11 @@ import {
   type SimulateContractReturnType,
   simulateContract,
 } from './public/simulateContract.js'
+import {
+  type WatchContractEventParameters,
+  type WatchContractEventReturnType,
+  watchContractEvent,
+} from './public/watchContractEvent.js'
 import {
   type WriteContractParameters,
   type WriteContractReturnType,
@@ -215,13 +219,18 @@ export type GetContractReturnType<
                   >
                 }
 
-                // watchEvent: {
-                //   [EventName in _eventNames]: GetWatchEvent<
-                //     _narrowable,
-                //     abi,
-                //     EventName extends ContractEventName<abi> ? EventName : never
-                //   >
-                // }
+                watchEvent: {
+                  [EventName in _eventNames]: GetWatchEvent<
+                    _narrowable,
+                    abi,
+                    EventName extends ContractEventName<abi>
+                      ? EventName
+                      : never,
+                    _publicClient extends Client<infer transport>
+                      ? transport
+                      : Transport
+                  >
+                }
               })
       : unknown) &
       (_walletClient extends Client
@@ -310,7 +319,7 @@ export function getContract<
       | 'getEvents'
       | 'read'
       | 'simulate'
-      //   | 'watchEvent'
+      | 'watchEvent'
       | 'write']?: unknown
   } = {}
 
@@ -460,41 +469,25 @@ export function getContract<
           },
         },
       )
-      //   contract.watchEvent = new Proxy(
-      //     {},
-      //     {
-      //       get(_, eventName: string) {
-      //         return (
-      //           ...parameters: [
-      //             args?: readonly unknown[] | object,
-      //             options?: Omit<
-      //               WatchContractEventParameters,
-      //               'abi' | 'address' | 'eventName'
-      //             >,
-      //           ]
-      //         ) => {
-      //           const abiEvent = (abi as readonly AbiEvent[]).find(
-      //             (x: AbiEvent) => x.type === 'event' && x.name === eventName,
-      //           )
-      //           const { args, options } = getEventParameters(
-      //             parameters,
-      //             abiEvent!,
-      //           )
-      //           return getAction(
-      //             publicClient,
-      //             watchContractEvent,
-      //             'watchContractEvent',
-      //           )({
-      //             abi,
-      //             address,
-      //             eventName,
-      //             args,
-      //             ...options,
-      //           } as unknown as WatchContractEventParameters)
-      //         }
-      //       },
-      //     },
-      //   )
+      contract.watchEvent = new Proxy(
+        {},
+        {
+          get(_target, eventName: string) {
+            return (argsOrOptions: object, options?: object) =>
+              getAction(
+                publicClient,
+                watchContractEvent,
+                'watchContractEvent',
+              )({
+                ...(options ?? argsOrOptions),
+                abi,
+                address,
+                eventName,
+                args: options ? argsOrOptions : undefined,
+              } as WatchContractEventParameters)
+          },
+        },
+      )
     }
   }
 
@@ -928,36 +921,28 @@ type GetEventsFunction<
           ]
     ) => Promise<GetContractEventsReturnType<abi, eventName>>
 
-// type GetWatchEvent<
-//   narrowable extends boolean,
-//   abi extends Abi | readonly unknown[],
-//   eventName extends ContractEventName<abi>,
-//   abiEvent extends AbiEvent = abi extends Abi
-//     ? ExtractAbiEvent<abi, eventName>
-//     : AbiEvent,
-//   //
-//   _args = AbiEventParametersToPrimitiveTypes<abiEvent['inputs']>,
-//   _options = Prettify<
-//     Omit<
-//       WatchContractEventParameters<abi, eventName>,
-//       'abi' | 'address' | 'args' | 'eventName'
-//     >
-//   >,
-//   _indexedInputs = Extract<abiEvent['inputs'][number], { indexed: true }>,
-// > = narrowable extends true
-//   ? (
-//       ...parameters: IsNever<_indexedInputs> extends true
-//         ? [options: _options]
-//         : [args: _args, options: _options]
-//     ) => WatchContractEventReturnType
-//   : (
-//       ...parameters:
-//         | [options?: _options]
-//         | [
-//             args: readonly unknown[] | WatchContractEventOptions,
-//             options?: _options,
-//           ]
-//     ) => WatchContractEventReturnType
+type GetWatchEvent<
+  narrowable extends boolean,
+  abi extends Abi | readonly unknown[],
+  eventName extends ContractEventName<abi>,
+  transport extends Transport,
+  abiEvent extends AbiEvent = abi extends Abi
+    ? ExtractAbiEvent<abi, eventName>
+    : AbiEvent,
+  indexedInputs = Extract<abiEvent['inputs'][number], { indexed: true }>,
+> = <strict extends boolean | undefined = undefined>(
+  ...parameters: [
+    ...args: narrowable extends true
+      ? IsNever<indexedInputs> extends true
+        ? []
+        : [args: AbiEventParametersToPrimitiveTypes<abiEvent['inputs']>]
+      : [] | [args: readonly unknown[] | WatchContractEventOptions],
+    options: UnionOmit<
+      WatchContractEventParameters<abi, eventName, strict, transport>,
+      'abi' | 'address' | 'args' | 'eventName'
+    >,
+  ]
+) => WatchContractEventReturnType
 
 type CreateContractFilterOptions =
   RemoveProperties<CreateContractEventFilterParameters>

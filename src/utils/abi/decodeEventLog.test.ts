@@ -418,6 +418,7 @@ test('indexed address[] topic stays raw hash while non-indexed address[] convert
     data: '0x00000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000001000000000000000000000000139fd6e51aad88f6f4ce6ab8827279cfffb92266',
     networkId: accounts[0].netId,
   })
+  assertType<`0x${string}`>(event.args.indexedAddrs)
   expect(event).toEqual({
     eventName: 'Batch',
     args: {

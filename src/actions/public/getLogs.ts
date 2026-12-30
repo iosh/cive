@@ -19,22 +19,15 @@ import type {
   MaybeExtractEventArgsFromAbi,
 } from '../../types/contract.js'
 import type { Log } from '../../types/log.js'
-import type { LogTopic } from '../../types/misc.js'
-import {
-  type EncodeEventTopicsParameters,
-  encodeEventTopics,
-} from '../../utils/abi/encodeEventTopics.js'
 import { parseEventLogs } from '../../utils/abi/parseEventLogs.js'
 import { decodeBase32Address } from '../../utils/address/decodeBase32Address.js'
 import { formatLog } from '../../utils/formatters/log.js'
+import { encodeEventFilterTopics } from './internal/eventFilter.js'
 
-export type GetLogsParameters<
-  TAbiEvent extends AbiEvent | undefined = undefined,
-  TAbiEvents extends
-    | readonly AbiEvent[]
-    | readonly unknown[]
-    | undefined = TAbiEvent extends AbiEvent ? [TAbiEvent] : undefined,
-  TStrict extends boolean | undefined = undefined,
+export type EventFilterOptions<
+  TAbiEvent extends AbiEvent | undefined,
+  TAbiEvents extends readonly unknown[] | undefined,
+  TStrict extends boolean | undefined,
   _EventName extends string | undefined = MaybeAbiEventName<TAbiEvent>,
 > = {
   /** Address or list of addresses from which logs originated */
@@ -66,7 +59,17 @@ export type GetLogsParameters<
       args?: never | undefined
       strict?: never | undefined
     }
-) &
+)
+
+export type GetLogsParameters<
+  TAbiEvent extends AbiEvent | undefined = undefined,
+  TAbiEvents extends
+    | readonly AbiEvent[]
+    | readonly unknown[]
+    | undefined = TAbiEvent extends AbiEvent ? [TAbiEvent] : undefined,
+  TStrict extends boolean | undefined = undefined,
+  _EventName extends string | undefined = MaybeAbiEventName<TAbiEvent>,
+> = EventFilterOptions<TAbiEvent, TAbiEvents, TStrict, _EventName> &
   (
     | {
         /**
@@ -151,18 +154,7 @@ export async function getLogs<
   const strict = strict_ ?? false
 
   const events = events_ ?? (event ? [event] : undefined)
-  let topics: LogTopic[] = []
-  if (events) {
-    const encoded = (events as AbiEvent[]).flatMap((event) =>
-      encodeEventTopics({
-        abi: [event],
-        eventName: (event as AbiEvent).name,
-        args: events_ ? undefined : args,
-      } as EncodeEventTopicsParameters),
-    )
-    topics = [encoded as LogTopic]
-    if (event) topics = topics[0] as LogTopic[]
-  }
+  const topics = encodeEventFilterTopics({ event, events: events_, args })
 
   const hasBlockRange =
     typeof fromBlock !== 'undefined' || typeof toBlock !== 'undefined'

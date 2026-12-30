@@ -93,6 +93,7 @@ export function parseEventLogs<
         let isUnnamed: boolean | undefined
 
         if (
+          strict ||
           err instanceof AbiEventSignatureNotFoundError ||
           err instanceof AbiEventSignatureEmptyTopicsError
         )
@@ -101,8 +102,6 @@ export function parseEventLogs<
           err instanceof DecodeLogDataMismatch ||
           err instanceof DecodeLogTopicsMismatch
         ) {
-          // If strict mode is on, and log data/topics do not match event definition, skip.
-          if (strict) return null
           eventName = err.abiItem.name
           isUnnamed = err.abiItem.inputs?.some((x) => !('name' in x && x.name))
         }

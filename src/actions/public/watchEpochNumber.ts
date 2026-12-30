@@ -1,4 +1,4 @@
-import { hexToBigInt, stringify } from 'viem/utils'
+import { stringify } from 'viem/utils'
 import type { Client } from '../../clients/createClient.js'
 import type { Transport } from '../../clients/transports/createTransport.js'
 import type { ErrorType } from '../../errors/utils.js'
@@ -12,6 +12,8 @@ import {
   type GetEpochNumberReturnType,
   getEpochNumber,
 } from './getEpochNumber.js'
+import { shouldPoll } from './internal/watchTransport.js'
+import { subscribeEpochs } from './watchEpochs.js'
 
 export type OnEpochNumberParameter = GetEpochNumberReturnType
 export type OnEpochNumberFn = (
@@ -70,119 +72,52 @@ export function watchEpochNumber<
   const supportsEpochSubscription =
     !epochTag || epochTag === 'latest_mined' || epochTag === 'latest_state'
 
-  const enablePolling = (() => {
-    if (!supportsEpochSubscription) return true
-    if (typeof poll_ !== 'undefined') return poll_
-    if (client.transport.type === 'webSocket') return false
-    if (
-      client.transport.type === 'fallback' &&
-      client.transport.transports[0].config.type === 'webSocket'
-    )
-      return false
-    return true
-  })()
+  if (supportsEpochSubscription && !shouldPoll(client, poll_))
+    return subscribeEpochs(client, {
+      epochTag,
+      onEpoch: (epoch, previous) =>
+        onEpochNumber(epoch.epochNumber, previous?.epochNumber),
+      onError,
+    })
+
   let prevEpochNumber: GetEpochNumberReturnType | undefined
 
-  const pollEpochNumber = () => {
-    const observerId = stringify([
-      'watchEpochNumber',
-      client.uid,
-      emitOnBegin,
-      emitMissed,
-      pollingInterval,
-      epochTag,
-    ])
+  const observerId = stringify([
+    'watchEpochNumber',
+    client.uid,
+    emitOnBegin,
+    emitMissed,
+    pollingInterval,
+    epochTag,
+  ])
 
-    return observe(observerId, { onEpochNumber, onError }, (emit) =>
-      poll(
-        async () => {
-          try {
-            const epochNumber = await getAction(
-              client,
-              getEpochNumber,
-              'getEpochNumber',
-            )({ cacheTime: 0, epochTag })
-            if (prevEpochNumber) {
-              // If the current epoch number is the same as the previous,
-              // we can skip.
-              if (epochNumber === prevEpochNumber) return
-
-              // If we have missed out on some previous epochs, and the
-              // `emitMissed` flag is truthy, let's emit those epochs.
-              if (epochNumber - prevEpochNumber > 1 && emitMissed) {
-                for (let i = prevEpochNumber + 1n; i < epochNumber; i++) {
-                  emit.onEpochNumber(i, prevEpochNumber)
-                  prevEpochNumber = i
-                }
-              }
-            }
-            // If the next epoch number is greater than the previous,
-            // it is not in the past, and we can emit the new epoch number.
-            if (!prevEpochNumber || epochNumber > prevEpochNumber) {
-              emit.onEpochNumber(epochNumber, prevEpochNumber)
-              prevEpochNumber = epochNumber
-            }
-          } catch (error) {
-            emit.onError?.(error as Error)
-          }
-        },
-        {
-          emitOnBegin,
-          interval: pollingInterval,
-        },
-      ),
-    )
-  }
-
-  const subscribeEpochNumber = () => {
-    const observerId = stringify([
-      'watchEpochNumber',
-      client.uid,
-      emitOnBegin,
-      emitMissed,
-      epochTag,
-    ])
-
-    return observe(observerId, { onEpochNumber, onError }, (emit) => {
-      let active = true
-      let unsubscribe = () => (active = false)
-      ;(async () => {
+  return observe(observerId, { onEpochNumber, onError }, (emit) =>
+    poll(
+      async () => {
         try {
-          const transport = (() => {
-            if (client.transport.type === 'fallback') {
-              const transport = client.transport.transports.find(
-                (transport: ReturnType<Transport>) =>
-                  transport.config.type === 'webSocket',
-              )
-              if (!transport) return client.transport
-              return transport.value
+          const epochNumber = await getAction(
+            client,
+            getEpochNumber,
+            'getEpochNumber',
+          )({ cacheTime: 0, epochTag })
+          if (prevEpochNumber && epochNumber <= prevEpochNumber) return
+          if (prevEpochNumber !== undefined && emitMissed) {
+            for (
+              let missed = prevEpochNumber + 1n;
+              missed < epochNumber;
+              missed++
+            ) {
+              emit.onEpochNumber(missed, prevEpochNumber)
+              prevEpochNumber = missed
             }
-            return client.transport
-          })()
-
-          const { unsubscribe: unsubscribe_ } = await transport.subscribe({
-            params:
-              epochTag === 'latest_mined' || epochTag === 'latest_state'
-                ? ['epochs', epochTag]
-                : ['epochs'],
-            onData(data: any) {
-              if (!active) return
-              const epochNumber = hexToBigInt(data.result?.epochNumber)
-              emit.onEpochNumber(epochNumber, prevEpochNumber)
-              prevEpochNumber = epochNumber
-            },
-            onError(error: Error) {
-              emit.onError?.(error)
-            },
-          })
-          unsubscribe = unsubscribe_
-          if (!active) unsubscribe()
-        } catch (err) {
-          emit.onError?.(err as Error)
+          }
+          emit.onEpochNumber(epochNumber, prevEpochNumber)
+          prevEpochNumber = epochNumber
+        } catch (error) {
+          emit.onError?.(error as Error)
         }
-      })()
-      return () => unsubscribe()
-    })
-  }
-  return enablePolling ? pollEpochNumber() : subscribeEpochNumber()
+      },
+      { emitOnBegin, interval: pollingInterval },
+    ),
+  )
 }

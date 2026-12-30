@@ -1,0 +1,33 @@
+# watchEpochs
+
+Subscribes to Core Space epochs over WebSocket. Each notification includes the epoch number and block hashes in execution order. **The last hash identifies the pivot block.**
+
+## Usage
+
+```ts twoslash
+import { createPublicClient, webSocket } from "cive";
+import { mainnet } from "cive/chains";
+
+const client = createPublicClient({ chain: mainnet, transport: webSocket() });
+
+const unwatch = client.watchEpochs({
+  epochTag: "latest_state",
+  onEpoch({ epochNumber, epochHashesOrdered }, previous) {
+    if (previous && epochNumber <= previous.epochNumber)
+      console.warn("Reprocessing epochs from", epochNumber);
+    const pivot = epochHashesOrdered[epochHashesOrdered.length - 1];
+    console.info(epochNumber, pivot);
+  },
+  onError: console.error,
+});
+```
+
+Call `unwatch()` to stop. Use [`getBlock({ blockHash })`](/docs/actions/public/getBlock) for a specific block. `getBlock({ epochNumber })` returns only the pivot.
+
+## Notifications
+
+- `epochTag` defaults to `latest_mined`. Use `latest_state` to wait for execution. Execution does not imply finality.
+- `previous` is the last `Epoch` this listener received, or `undefined` on its first call.
+- A reorg can repeat an epoch number with different hashes or return to a lower number. Process notifications in order, without deduplicating by number. There is no separate rollback message.
+
+`watchEpochs` uses `cfx_subscribe` with `epochs` and requires a [WebSocket transport](/docs/clients/transports/webSocket), directly or in a [fallback](/docs/clients/transports/fallback). It does not poll, send an initial snapshot, or replay gaps after a disconnect. Over HTTP, use [`watchEpochNumber`](/docs/actions/public/watchEpochNumber) and query [`getBlocksByEpoch`](/docs/actions/public/getBlocksByEpoch) as needed.

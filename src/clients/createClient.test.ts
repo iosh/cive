@@ -596,7 +596,10 @@ describe('extends', () => {
         "verifyMessage": [Function],
         "verifyTypedData": [Function],
         "waitForTransactionReceipt": [Function],
+        "watchContractEvent": [Function],
         "watchEpochNumber": [Function],
+        "watchEpochs": [Function],
+        "watchEvent": [Function],
       }
     `)
   })

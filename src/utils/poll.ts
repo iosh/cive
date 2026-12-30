@@ -1,5 +1,4 @@
 import type { ErrorType } from '../errors/utils.js'
-import { wait } from './wait.js'
 
 type PollOptions<data> = {
   // Whether or not to emit when the polling starts.
@@ -20,26 +19,21 @@ export function poll<data>(
   { emitOnBegin, initialWaitTime, interval }: PollOptions<data>,
 ) {
   let active = true
+  let timer: ReturnType<typeof setTimeout> | undefined
 
-  const unwatch = () => (active = false)
-
-  const watch = async () => {
-    let data: data | void = undefined
-    if (emitOnBegin) data = await fn({ unpoll: unwatch })
-
-    const initialWait = (await initialWaitTime?.(data)) ?? interval
-    await wait(initialWait)
-
-    const poll = async () => {
-      if (!active) return
-      await fn({ unpoll: unwatch })
-      await wait(interval)
-      poll()
-    }
-
-    poll()
+  const unpoll = () => {
+    active = false
+    clearTimeout(timer)
   }
-  watch()
 
-  return unwatch
+  const watch = async (initial = false) => {
+    const data = !initial || emitOnBegin ? await fn({ unpoll }) : undefined
+    if (!active) return
+    const delay =
+      initial && initialWaitTime ? await initialWaitTime(data) : interval
+    if (active) timer = setTimeout(watch, delay)
+  }
+  watch(true)
+
+  return unpoll
 }

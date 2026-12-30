@@ -10,7 +10,7 @@ import { getContract } from "cive";
 
 ## Usage
 
-You can create a Contract Instance with the `getContract` function by passing in a [ABI](#TODO), address, and [Public](/docs/clients/public) and/or [Wallet Client](/docs/clients/wallet). Once created, you can call contract methods, fetch for events, listen to events, etc.
+Pass an ABI, an address and a [Public Client](/docs/clients/public), a [Wallet Client](/docs/clients/wallet) or both to `getContract`.
 
 :::code-group
 
@@ -207,6 +207,7 @@ If you pass in a [`publicClient`](/docs/clients/public), the following methods a
 - [`createEventFilter`](/docs/contract/createContractEventFilter)
 - [`estimateContractGasAndCollateral`](/docs/contract/estimateContractGasAndCollateral)
 - [`getEvents`](/docs/contract/getContractEvents)
+- [`watchEvent`](/docs/contract/watchContractEvent#contract-instances)
 - [`read`](/docs/contract/readContract)
 - [`simulate`](/docs/contract/simulateContract)
 
@@ -221,7 +222,7 @@ If you pass in a [`walletClient`](/docs/clients/wallet), the following methods a
 
 ### address
 
-- **Type:** [`Address`](#TODO)
+- **Type:** `Address`
 
 The contract address.
 
@@ -235,7 +236,7 @@ const contract = getContract({
 
 ### abi
 
-- **Type:** [`Abi`](#TODO)
+- **Type:** `Abi`
 
 The contract's ABI.
 

@@ -8,9 +8,7 @@ import type { Chain } from '../../types/chain.js'
 import type { Filter, FilterRevert, FilterType } from '../../types/filter.js'
 import type { Log } from '../../types/log.js'
 import type { RpcLog } from '../../types/rpc.js'
-import { parseEventLogs } from '../../utils/abi/parseEventLogs.js'
-import { decodeBase32Address } from '../../utils/address/decodeBase32Address.js'
-import { formatLog } from '../../utils/formatters/log.js'
+import { createEventLogFormatter } from './internal/eventFilter.js'
 
 export type GetFilterChangesParameters<
   TFilterType extends FilterType = FilterType,
@@ -67,29 +65,19 @@ export async function getFilterChanges<
       TStrict
     >
 
-  const abi = 'abi' in filter ? filter.abi : undefined
-  let networkId = client.chain?.id
+  const format = createEventLogFormatter({
+    abi: 'abi' in filter ? filter.abi : undefined,
+    networkId: client.chain?.id,
+    strict,
+  })
   const result: (Log | FilterRevert)[] = []
   for (const item of logs) {
     if (typeof item === 'object' && item !== null && 'revertTo' in item) {
       result.push({ revertTo: BigInt(item.revertTo) })
       continue
     }
-    const formattedLog = formatLog(item as RpcLog)
-    if (!abi) {
-      result.push(formattedLog)
-      continue
-    }
-    networkId ??= decodeBase32Address({
-      address: formattedLog.address,
-    }).networkId
-    const parsed = parseEventLogs({
-      abi,
-      logs: [formattedLog],
-      strict,
-      networkId,
-    })
-    if (parsed[0]) result.push(parsed[0])
+    const log = format(item as RpcLog)
+    if (log) result.push(log)
   }
   return result as unknown as GetFilterChangesReturnType<
     TFilterType,

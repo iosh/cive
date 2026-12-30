@@ -1,0 +1,59 @@
+# watchContractEvent
+
+Watches events from a contract ABI. Set `eventName` to select events by name and `args` to filter indexed inputs. Omit both to watch all non-anonymous events.
+
+## Usage
+
+```ts twoslash
+import { createPublicClient, http, parseAbi, type Address } from "cive";
+import { mainnet } from "cive/chains";
+
+const client = createPublicClient({ chain: mainnet, transport: http() });
+const abi = parseAbi([
+  "event Transfer(address indexed from, address indexed to, uint256 value)",
+]);
+
+export function watchTransfers(token: Address, recipient: Address) {
+  return client.watchContractEvent({
+    address: token,
+    abi,
+    eventName: "Transfer",
+    args: { to: recipient },
+    strict: true,
+    onLogs: (logs) => console.table(logs.map((log) => log.args)),
+    onError: console.error,
+  });
+}
+```
+
+Call the returned function to stop. `address` accepts one or more CIP-37 addresses. Omit it to match any contract.
+
+An unknown `eventName` throws. For overloaded events, the name alone matches all signatures. If you supply filters, they must identify a single overload. Narrow the ABI if more than one matches.
+
+## Contract instances
+
+[`getContract`](/docs/contract/getContract) binds the client, address and ABI. For indexed inputs, pass filters first (`{}` for all named values or `[]` for all unnamed values). With no indexed inputs, pass only the options.
+
+```ts twoslash
+import { getContract, parseAbi, type Address, type PublicClient } from "cive";
+
+export function watchToken(client: PublicClient, address: Address, to: Address) {
+  const contract = getContract({
+    client,
+    address,
+    abi: parseAbi([
+      "event Transfer(address indexed from, address indexed to, uint256 value)",
+      "event Paused(address account)",
+    ]),
+  });
+  const options = { onLogs: console.table, onError: console.error };
+  const stopTransfers = contract.watchEvent.Transfer({ to }, options);
+  const stopPauses = contract.watchEvent.Paused(options);
+  return () => {
+    stopTransfers();
+    stopPauses();
+  };
+}
+```
+
+Both forms use [`watchEvent`](/docs/actions/public/watchEvent) for subscriptions, polling and [reorg handling](/docs/actions/public/watchEvent#reorgs). For historical queries, use [`getContractEvents`](/docs/contract/getContractEvents).

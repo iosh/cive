@@ -495,7 +495,10 @@ describe('args: transport', () => {
         "verifyTypedData": [Function],
         "waitForTransactionReceipt": [Function],
         "watchAsset": [Function],
+        "watchContractEvent": [Function],
         "watchEpochNumber": [Function],
+        "watchEpochs": [Function],
+        "watchEvent": [Function],
         "writeContract": [Function],
       }
     `)

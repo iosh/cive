@@ -6,19 +6,17 @@ type Callbacks = Record<string, Callback>
 
 export type ObserveErrorType = ErrorType
 
-/** @internal */
-export const listenersCache = /*#__PURE__*/ new Map<
-  string,
-  { id: number; fns: Callbacks }[]
->()
-/** @internal */
-export const cleanupCache = /*#__PURE__*/ new Map<string, () => void>()
+type Observer = {
+  listeners: Set<Callbacks>
+  cleanup?: (() => void) | undefined
+}
+
+const observers = new Map<string, Observer>()
 
 type EmitFunction<callbacks extends Callbacks> = (
   emit: callbacks,
+  stop: (error: Error) => void,
 ) => MaybePromise<void | (() => void)>
-
-let callbackCount = 0
 
 /**
  * @description Sets up an observer for a given function. If another function
@@ -30,45 +28,60 @@ export function observe<callbacks extends Callbacks>(
   callbacks: callbacks,
   fn: EmitFunction<callbacks>,
 ) {
-  const callbackId = ++callbackCount
+  const observer: Observer = observers.get(observerId) ?? {
+    listeners: new Set(),
+  }
+  const { listeners } = observer
+  listeners.add(callbacks)
+  const emit = {} as callbacks
 
-  const getListeners = () => listenersCache.get(observerId) || []
-
-  const unsubscribe = () => {
-    const listeners = getListeners()
-    listenersCache.set(
-      observerId,
-      listeners.filter((cb: any) => cb.id !== callbackId),
-    )
+  const stop = (error?: Error) => {
+    if (observers.get(observerId) !== observer) return
+    observers.delete(observerId)
+    observer.cleanup?.()
+    if (error) emit.onError?.(error)
+    listeners.clear()
   }
 
   const unwatch = () => {
-    const cleanup = cleanupCache.get(observerId)
-    if (getListeners().length === 1 && cleanup) cleanup()
-    unsubscribe()
+    if (listeners.delete(callbacks) && !listeners.size) stop()
   }
 
-  const listeners = getListeners()
-  listenersCache.set(observerId, [
-    ...listeners,
-    { id: callbackId, fns: callbacks },
-  ])
+  if (observers.has(observerId)) return unwatch
+  observers.set(observerId, observer)
 
-  if (listeners && listeners.length > 0) return unwatch
+  function notify(listener: Callbacks, key: string, args: unknown[]) {
+    if (!listeners.has(listener)) return
+    const onError = (error: unknown) => {
+      if (key !== 'onError') notify(listener, 'onError', [error])
+    }
+    try {
+      const result = listener[key]?.(...args)
+      if (result instanceof Promise) result.catch(onError)
+    } catch (error) {
+      onError(error)
+    }
+  }
 
-  const emit: callbacks = {} as callbacks
   for (const key in callbacks) {
-    emit[key] = ((
-      ...args: Parameters<NonNullable<callbacks[keyof callbacks]>>
-    ) => {
-      const listeners = getListeners()
-      if (listeners.length === 0) return
-      for (const listener of listeners) listener.fns[key]?.(...args)
+    emit[key] = ((...args: unknown[]) => {
+      for (const listener of [...listeners]) notify(listener, key, args)
     }) as callbacks[Extract<keyof callbacks, string>]
   }
 
-  const cleanup = fn(emit)
-  if (typeof cleanup === 'function') cleanupCache.set(observerId, cleanup)
+  const setCleanup = (cleanup: void | (() => void)) => {
+    if (!cleanup) return
+    if (!listeners.size) cleanup()
+    else observer.cleanup = cleanup
+  }
+  try {
+    const cleanup = fn(emit, stop)
+    if (cleanup instanceof Promise) cleanup.then(setCleanup, stop)
+    else setCleanup(cleanup)
+  } catch (error) {
+    stop()
+    throw error
+  }
 
   return unwatch
 }

@@ -19,7 +19,7 @@ export type GetPollOptions<transport extends Transport> =
   | {
       poll?: true | undefined
       /**
-       * Whether or not the transaction hashes should be batched on each invocation.
+       * Whether or not the logs should be batched on each invocation.
        * @default true
        */
       batch?: boolean | undefined

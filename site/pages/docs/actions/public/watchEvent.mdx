@@ -1,0 +1,51 @@
+# watchEvent
+
+Watches Core Space logs. Pass an event definition to decode arguments, or omit it to receive raw `topics` and `data`.
+
+## Usage
+
+```ts twoslash
+import { createPublicClient, parseAbiItem, webSocket, type Address } from "cive";
+import { mainnet } from "cive/chains";
+
+const client = createPublicClient({ chain: mainnet, transport: webSocket() });
+
+export function watchTransfers(token: Address, recipient: Address) {
+  return client.watchEvent({
+    address: token,
+    event: parseAbiItem(
+      "event Transfer(address indexed from, address indexed to, uint256 value)"
+    ),
+    args: { to: recipient },
+    strict: true,
+    onLogs(logs) {
+      for (const { epochNumber, args } of logs)
+        console.info(epochNumber, args.value);
+    },
+    onReorg({ fromEpoch }) {
+      console.warn("Discard transfers from epoch", fromEpoch);
+    },
+    onError: console.error,
+  });
+}
+```
+
+## Filters
+
+- `address` accepts a CIP-37 address or an array of addresses. Omit it to match any emitter.
+- Use `event` with optional indexed `args`, or `events` to match multiple signatures. Watch anonymous events individually with `event`. For a contract ABI, use [`watchContractEvent`](/docs/contract/watchContractEvent).
+- `strict` defaults to `false`, so decoded arguments may be missing. Set `strict: true` to skip logs that fail ABI decoding.
+
+## Reorgs
+
+`onLogs` receives only logs. On a rollback, `onReorg({ fromEpoch })` reports the **first invalid epoch, inclusive**. Discard cached logs with `epochNumber >= fromEpoch`. This callback runs before replacement logs and can also run without any replacements.
+
+If epoch 7 is replaced, WebSocket reports `revertTo: "0x6"` while [`getFilterChanges`](/docs/actions/public/getFilterChanges) returns `revertTo: 7n`. Both yield `fromEpoch: 7n`. There is no per-log `removed` flag.
+
+## Transport and cleanup
+
+- **WebSocket** subscribes to `logs` and delivers one log per `onLogs` array. A fallback subscribes by default only if WebSocket comes first. Set `poll: false` to select a later WebSocket.
+- **HTTP** uses `cfx_newFilter` and polls `cfx_getFilterChanges`. Set `poll: true` to poll over WebSocket. Only polling uses `pollingInterval` (defaults to `client.pollingInterval` in milliseconds) and `batch` (defaults to `true`; set `false` for one log per callback).
+- If the provider rejects filters as unsupported or reports `Filter not found`, the watcher calls `onError` if supplied and stops. It does not silently create a new filter or switch to `cfx_getLogs`.
+
+Call the returned function to stop listening. Reconnecting does not replay missed logs. Use [`getLogs`](/docs/actions/public/getLogs) for historical ranges.

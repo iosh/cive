@@ -120,7 +120,10 @@ test('creates', () => {
       "verifyMessage": [Function],
       "verifyTypedData": [Function],
       "waitForTransactionReceipt": [Function],
+      "watchContractEvent": [Function],
       "watchEpochNumber": [Function],
+      "watchEpochs": [Function],
+      "watchEvent": [Function],
     }
   `)
 })
@@ -288,7 +291,10 @@ describe('transports', () => {
         "verifyMessage": [Function],
         "verifyTypedData": [Function],
         "waitForTransactionReceipt": [Function],
+        "watchContractEvent": [Function],
         "watchEpochNumber": [Function],
+        "watchEpochs": [Function],
+        "watchEvent": [Function],
       }
     `)
   })
@@ -420,7 +426,10 @@ describe('transports', () => {
         "verifyMessage": [Function],
         "verifyTypedData": [Function],
         "waitForTransactionReceipt": [Function],
+        "watchContractEvent": [Function],
         "watchEpochNumber": [Function],
+        "watchEpochs": [Function],
+        "watchEvent": [Function],
       }
     `)
   })
@@ -528,7 +537,10 @@ describe('transports', () => {
         "verifyMessage": [Function],
         "verifyTypedData": [Function],
         "waitForTransactionReceipt": [Function],
+        "watchContractEvent": [Function],
         "watchEpochNumber": [Function],
+        "watchEpochs": [Function],
+        "watchEvent": [Function],
       }
     `)
   })

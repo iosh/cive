@@ -1,12 +1,26 @@
 import type { AbiParameterToPrimitiveType as UpstreamAbiParameterToPrimitiveType } from 'abitype'
-import { assertType, test } from 'vitest'
+import { assertType, expectTypeOf, test } from 'vitest'
 import type { Address } from '../accounts/types.js'
 import type {
   AbiParameterToPrimitiveType,
   AbiParametersToPrimitiveTypes,
+  ParseAbi,
   TypedDataDomain,
   TypedDataToPrimitiveTypes,
 } from './abitype.js'
+import type {
+  ContractEventArgsFromTopics,
+  MaybeExtractEventArgsFromAbi,
+} from './contract.js'
+
+test('decodes non-indexed addresses without accepting them as topic filters', () => {
+  type Events = ParseAbi<['event Paused(address account)']>
+  type Decoded = ContractEventArgsFromTopics<Events, 'Paused'>
+  type Filter = MaybeExtractEventArgsFromAbi<Events, 'Paused'>
+
+  expectTypeOf<Decoded>().toEqualTypeOf<{ account: Address }>()
+  expectTypeOf<Decoded>().not.toExtend<Filter>()
+})
 
 test('maps address to Conflux Base32 Address without polluting upstream abitype', () => {
   type CiveAddress = AbiParameterToPrimitiveType<{ type: 'address' }>
