@@ -3,6 +3,7 @@ import type {
   RpcAccountPending,
   RpcAccountPendingTransaction,
   RpcBlock,
+  RpcBlockHashOrEpochNumber,
   RpcChainAccount,
   RpcChainChange,
   RpcDeposit,
@@ -24,6 +25,7 @@ import type {
   RpcPoSTransaction,
   RpcReward,
   RpcSponsor,
+  RpcStateEpoch,
   RpcSupply,
   RpcTraceBlock,
   RpcTraceFilter,
@@ -238,7 +240,7 @@ export type PublicRpcSchema = [
    */
   {
     Method: 'cfx_getBalance'
-    Parameters: [address: Address, epoch: EpochTag | RpcEpochNumber]
+    Parameters: [address: Address, epoch?: RpcStateEpoch | undefined]
     ReturnType: Quantity
   },
   /**
@@ -274,7 +276,7 @@ export type PublicRpcSchema = [
    */
   {
     Method: 'cfx_getCode'
-    Parameters: [address: Address, epoch: EpochTag | RpcEpochNumber]
+    Parameters: [address: Address, epoch?: RpcStateEpoch | undefined]
     ReturnType: Hex
   },
   /**
@@ -286,7 +288,7 @@ export type PublicRpcSchema = [
     Parameters: [
       address: Address,
       storagePosition: Quantity,
-      epoch: EpochTag | RpcEpochNumber,
+      epoch?: RpcStateEpoch | undefined,
     ]
     ReturnType: Hex | null
   },
@@ -318,7 +320,7 @@ export type PublicRpcSchema = [
    */
   {
     Method: 'cfx_getNextNonce'
-    Parameters: [address: Address, epoch: EpochTag | RpcEpochNumber]
+    Parameters: [address: Address, epoch?: RpcStateEpoch | undefined]
     ReturnType: Quantity
   },
   /**
@@ -327,12 +329,10 @@ export type PublicRpcSchema = [
    */
   {
     Method: 'cfx_call'
-    Parameters:
-      | [transaction: ExactPartial<RpcTransactionRequest>]
-      | [
-          transaction: ExactPartial<RpcTransactionRequest>,
-          epoch: EpochTag | RpcEpochNumber,
-        ]
+    Parameters: [
+      transaction: ExactPartial<RpcTransactionRequest>,
+      epoch?: RpcStateEpoch | undefined,
+    ]
     ReturnType: Hex
   },
   /**
@@ -734,8 +734,8 @@ export type PublicRpcSchema = [
   {
     Method: 'cfx_getEpochReceipts'
     Parameters: [
-      epoch: RpcEpochNumber | Exclude<EpochTag, 'latest_mined'>,
-      includeEthReceipts?: boolean,
+      epoch: RpcBlockHashOrEpochNumber,
+      includeEthReceipts?: boolean | undefined,
     ]
     ReturnType: RpcTransactionReceipt[][] | null
   },

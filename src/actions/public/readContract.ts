@@ -4,6 +4,7 @@ import type { Transport } from '../../clients/transports/createTransport.js'
 import { ChainIdNotFoundError } from '../../errors/chain.js'
 import { getContractError } from '../../errors/getContractError.js'
 import type { Abi } from '../../types/abitype.js'
+import type { BlockHashOrEpochNumber } from '../../types/block.js'
 import type { Chain } from '../../types/chain.js'
 import type {
   ContractFunctionArgs,
@@ -11,7 +12,6 @@ import type {
   ContractFunctionParameters,
   ContractFunctionReturnType,
 } from '../../types/contract.js'
-import type { UnionEvaluate } from '../../types/utils.js'
 import { decodeBase32Address } from '../../utils/address/decodeBase32Address.js'
 import { getAction } from '../../utils/getAction.js'
 import {
@@ -34,9 +34,8 @@ export type ReadContractParameters<
     'pure' | 'view',
     functionName
   > = ContractFunctionArgs<abi, 'pure' | 'view', functionName>,
-> = UnionEvaluate<
-  Pick<CallParameters, 'account' | 'epochNumber' | 'epochTag' | 'storageLimit'>
-> &
+> = BlockHashOrEpochNumber &
+  Pick<CallParameters, 'account' | 'storageLimit'> &
   ContractFunctionParameters<abi, 'pure' | 'view', functionName, args, boolean>
 
 export type ReadContractReturnType<
@@ -85,7 +84,7 @@ export async function readContract<
       call,
       'call',
     )({
-      ...(rest as CallParameters),
+      ...rest,
       data: calldata,
       to: address!,
     })

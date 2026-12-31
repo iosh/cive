@@ -4,59 +4,35 @@ Executes a new message call immediately without submitting a transaction to the 
 
 ## Usage
 
-:::code-group
-
-```ts twoslash [example.ts]
-import { account, publicClient } from "./config";
-
-const data = await publicClient.call({
-  // [!code focus:7]
-  account,
-  data: "0x",
-  to: "cfx:...",
-});
-```
-
-```ts twoslash [config.ts] filename="config.ts"
-import { createPublicClient, http } from "cive";
-import { privateKeyToAccount } from "cive/accounts";
+```ts twoslash
+import { createPublicClient, encodeFunctionData, http, parseAbi } from "cive";
 import { mainnet } from "cive/chains";
 
-// @log: ↓ Local Account
-export const account = privateKeyToAccount("0x...", { networkId: mainnet.id });
-
-export const publicClient = createPublicClient({
-  chain: mainnet,
-  transport: http(),
+const publicClient = createPublicClient({ chain: mainnet, transport: http() });
+const { data } = await publicClient.call({
+  to: mainnet.contracts.multicall3.address,
+  data: encodeFunctionData({
+    abi: parseAbi(["function getChainId() view returns (uint256)"]),
+    functionName: "getChainId",
+  }),
 });
 ```
-
-:::
 
 ## Returns
 
-[`Hex`](#TODO)
+`{ data: Hex | undefined }`
 
-The call data.
+The raw return data. If the node returns `0x`, `data` is `undefined`.
 
 ## Parameters
 
-### account
+### account (optional)
 
 - **Type:** `Account | Address`
 
 The Account to call from.
 
-Accepts [Local Account (Private Key, etc)](/docs/clients/wallet#local-accounts-private-key-mnemonic-etc).
-
-```ts
-export const account = privateKeyToAccount("0x...", { networkId: mainnet.id });
-const data = await publicClient.call({
-  account: account, // [!code focus]
-  data: "0x",
-  to: "cfx:...",
-});
-```
+You can supply the sender's address without a private key.
 
 ```ts
 const data = await publicClient.call({
@@ -66,7 +42,7 @@ const data = await publicClient.call({
 });
 ```
 
-### to
+### to (optional)
 
 - **Type:** `Address`
 
@@ -80,11 +56,32 @@ const data = await publicClient.call({
 });
 ```
 
+### blockHash and requirePivot (optional)
+
+Choose at most one of [`blockHash`](/docs/actions/public/getBalance#blockhash-optional), `epochNumber`, or `epochTag` (default `latest_state`) to select the state for the call. This is separate from the transaction's `epochHeight`. Set `requirePivot: false` with a block hash to allow a non-pivot block.
+
+```ts
+import type { Address, Hash } from "cive";
+
+function totalSupplyAtBlock(token: Address, blockHash: Hash) {
+  return publicClient.call({
+    to: token,
+    data: "0x18160ddd",
+    blockHash,
+    requirePivot: false,
+  });
+}
+```
+
+Calls by hash go directly to the target, even when automatic multicall batching is enabled. This works for epochs before Multicall3 was deployed. To group calls yourself, use [`multicall`](/docs/contract/multicall).
+
+The public actions `verifyHash`, `verifyMessage`, and `verifyTypedData` also use `cfx_call`. If you specify a block or epoch and the node cannot read it, the action throws instead of falling back to local verification. A rejected signature returns `false`. If the account needs a deployment factory, pass both `factory` and `factoryData` to the verification action.
+
 ### gasPrice (optional)
 
 - **Type:** `bigint`
 
-The price (in drip) to pay per gas. Only applies to [Legacy Transactions](#TODO).
+The price in drip per unit of gas for legacy and CIP-2930 transactions.
 
 ```ts
 import { parseGDrip } from "cive";
@@ -127,11 +124,11 @@ const data = await publicClient.call({
 });
 ```
 
-### factoryData (optional)
+### data (optional)
 
-- **Type:**
+- **Type:** `Hex`
 
-Calldata to execute on the factory to deploy the contract.
+The ABI-encoded input to the call.
 
 ```ts
 const data = await publicClient.call({
@@ -143,7 +140,7 @@ const data = await publicClient.call({
 
 ### nonce (optional)
 
-- **Type:** `bigint`
+- **Type:** `number`
 
 Unique number identifying this transaction.
 
@@ -157,7 +154,7 @@ const data = await publicClient.call({
 
 ### accessList (optional)
 
-- **Type:** [`AccessList`](#TODO)
+- **Type:** `AccessList`
 
 The access list.
 

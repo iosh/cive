@@ -1,12 +1,12 @@
 # getCode
 
-Get the code of the specified contract. If contract not exist will return `undefined`.
+Read the bytecode at a Core Space address.
 
 ## Usage
 
 :::code-group
 
-```ts  [example.ts]
+```ts [example.ts]
 import { publicClient } from "./client";
 // [!code focus:99]
 const bytecode = await publicClient.getCode({
@@ -14,7 +14,7 @@ const bytecode = await publicClient.getCode({
 });
 ```
 
-```ts  [client.ts] filename="client.ts"
+```ts [client.ts] filename="client.ts"
 // [!include ~/snippets/publicClient.ts]
 ```
 
@@ -22,7 +22,9 @@ const bytecode = await publicClient.getCode({
 
 ## Returns
 
-Return `Hex` if the address has code; otherwise, return `undefined`.
+`Hex | undefined`
+
+The bytecode at the selected epoch, or `undefined` if the address has no code.
 
 ## Parameters
 
@@ -30,21 +32,25 @@ Return `Hex` if the address has code; otherwise, return `undefined`.
 
 - **Type:** `Address`
 
-The address to check for collateral storage
+The address whose code you want to read.
 
-```ts 
-const contractAddress = await publicClient.getCode({
+```ts
+const bytecode = await publicClient.getCode({
   address: "cfx:...", // [!code focus]
 });
 ```
 
+### blockHash and requirePivot (optional)
+
+Pass [`blockHash`](/docs/actions/public/getBalance#blockhash-optional) instead of `epochNumber` or `epochTag` to read the code at the end of that epoch. The hash must identify the pivot unless you set `requirePivot: false`.
+
 ### epochTag (optional)
 
-- **Type:** `latest_state`| `latest_confirmed`| `latest_checkpoint` | `earliest`
-- **Defaut:** `latest_state`
+- **Type:** `latest_state` | `latest_finalized` | `latest_confirmed` | `latest_checkpoint` | `earliest`
+- **Default:** `latest_state`
 
-```ts 
-const contractAddress = await publicClient.getCode({
+```ts
+const bytecode = await publicClient.getCode({
   address: "cfx:...",
   epochTag: "latest_state", // [!code focus]
 });
@@ -54,8 +60,8 @@ const contractAddress = await publicClient.getCode({
 
 - **Type:** `bigint`
 
-```ts 
-const contractAddress = await publicClient.getCode({
+```ts
+const bytecode = await publicClient.getCode({
   address: "cfx:...",
   epochNumber: 1n, // [!code focus]
 });

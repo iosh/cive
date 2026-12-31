@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, expect, test } from 'vitest'
+import { afterAll, beforeAll, expect, onTestFinished, test, vi } from 'vitest'
 import { devConflux } from '~test/src/conflux/client.js'
 
 import { parseUnits } from 'viem'
@@ -7,6 +7,7 @@ import { Test20 } from '../../test/src/contracts/Test20.js'
 import { deployTest20 } from '../../test/src/utils.js'
 import type { Address } from '../accounts/types.js'
 import { getContract } from './getContract.js'
+import { getBlock } from './public/getBlock.js'
 import { mine } from './test/mine.js'
 import { writeContract } from './wallet/writeContract.js'
 
@@ -75,9 +76,23 @@ test('simulate', async () => {
     client: { public: client, wallet: client },
   })
 
-  await expect(
-    contract.simulate.mint([accounts[0].base32Address, 100n]),
-  ).resolves.toBeDefined()
+  const { hash, epochNumber } = await getBlock(client)
+  const rpc = vi.spyOn(client, 'request')
+  onTestFinished(() => rpc.mockRestore())
+  const { request } = await contract.simulate.mint(
+    [accounts[0].base32Address, 100n],
+    { blockHash: hash, requirePivot: true, epochHeight: epochNumber },
+  )
+  expect(rpc).toHaveBeenCalledExactlyOnceWith({
+    method: 'cfx_call',
+    params: [
+      expect.objectContaining({ epochHeight: `0x${epochNumber.toString(16)}` }),
+      { blockHash: hash, requirePivot: true },
+    ],
+  })
+  expect(request.epochHeight).toBe(epochNumber)
+  expect(request).not.toHaveProperty('blockHash')
+  expect(request).not.toHaveProperty('requirePivot')
 })
 
 test('getEvents', async () => {

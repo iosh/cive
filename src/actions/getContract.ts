@@ -710,7 +710,7 @@ type GetSimulateFunction<
     >(
       ...parameters: _args extends readonly []
         ? [
-            options?: Omit<
+            options?: UnionOmit<
               SimulateContractParameters<
                 abi,
                 functionName,
@@ -724,7 +724,7 @@ type GetSimulateFunction<
           ]
         : [
             args: _args,
-            options?: Omit<
+            options?: UnionOmit<
               SimulateContractParameters<
                 abi,
                 functionName,
@@ -753,7 +753,7 @@ type GetSimulateFunction<
     >(
       ...parameters:
         | [
-            options?: Omit<
+            options?: UnionOmit<
               SimulateContractParameters<
                 abi,
                 functionName,
@@ -767,7 +767,7 @@ type GetSimulateFunction<
           ]
         | [
             args: readonly unknown[],
-            options?: Omit<
+            options?: UnionOmit<
               SimulateContractParameters<
                 abi,
                 functionName,

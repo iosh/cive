@@ -41,11 +41,11 @@ const nonce = await publicClient.getNextNonce({
 ### tryTxPool (optional)
 
 - **Type:** `boolean`
-- **Defaut:** `true`
+- **Default:** `true` when no epoch or block hash is specified, otherwise `false`.
 
-Conflux transactions execution will be delayed for several seconds. During this period, the nonce retrieved using `cfx_getNextNonce` may still reflect an outdated value, while `txpool_nextNonce` will provide the correct nonce. However, it's important to note that not all RPC nodes support the `txpool_nextNonce` method.
+`txpool_nextNonce` accounts for pending transactions. If the pool query fails, the client falls back to `cfx_getNextNonce` at the requested epoch or `latest_state`.
 
-If you dont want to use the `txpool_nextNonce`, you can set `tryTxPool` to `false`.
+If you explicitly set `tryTxPool: true` with `epochNumber` or `epochTag`, the client tries the pool first. Leave it unset for historical reads. A `blockHash` always bypasses the pool.
 
 ```ts
 const nonce = await publicClient.getNextNonce({
@@ -54,10 +54,14 @@ const nonce = await publicClient.getNextNonce({
 });
 ```
 
+### blockHash and requirePivot (optional)
+
+Pass [`blockHash`](/docs/actions/public/getBalance#blockhash-optional) instead of `epochNumber` or `epochTag` to read the nonce at the end of that epoch. This always skips the transaction pool, even with `tryTxPool: true`. Set `requirePivot: false` to accept a non-pivot block.
+
 ### epochTag (optional)
 
-- **Type:** `latest_state`| `latest_confirmed`| `latest_checkpoint` | `earliest`
-- **Defaut:** `latest_state`
+- **Type:** `latest_state` | `latest_finalized` | `latest_confirmed` | `latest_checkpoint` | `earliest`
+- **Default:** `latest_state`
 
 ```ts
 const nonce = await publicClient.getNextNonce({

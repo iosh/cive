@@ -26,6 +26,9 @@ test('default', async () => {
     account: sourceAccount,
   })
   await mine(client, { blocks: 5 })
+  expect(
+    await getEpochReceipts(client, { epochTag: 'latest_mined' }),
+  ).toBeNull()
   const resultWithoutReceipts = await getEpochReceipts(client, {
     epochNumber: 1n,
   })

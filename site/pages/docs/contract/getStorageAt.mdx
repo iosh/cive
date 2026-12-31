@@ -25,8 +25,9 @@ const hex = await publicClient.getStorageAt({
 
 ## Return
 
-`Hex`
-The value of the storage slot.
+`Hex | null`
+
+The value of the storage slot, or `null` if the slot has no value.
 
 ## Parameters
 
@@ -57,10 +58,14 @@ const data = await publicClient.getStorageAt({
 });
 ```
 
+### blockHash and requirePivot (optional)
+
+Pass [`blockHash`](/docs/actions/public/getBalance#blockhash-optional) instead of `epochNumber` or `epochTag` to read the slot at the end of that epoch. The hash must identify the pivot unless you set `requirePivot: false`.
+
 ### epochTag (optional)
 
-- **Type:** `latest_state`| `latest_confirmed`| `latest_checkpoint` | `earliest`
-- **Defaut:** `latest_state`
+- **Type:** `latest_state` | `latest_finalized` | `latest_confirmed` | `latest_checkpoint` | `earliest`
+- **Default:** `latest_state`
 
 ```ts
 import { toHex } from "cive";

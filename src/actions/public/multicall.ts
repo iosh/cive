@@ -13,6 +13,7 @@ import {
 } from '../../errors/getContractError.js'
 import type { ErrorType } from '../../errors/utils.js'
 import type { AbiStateMutability, Narrow } from '../../types/abitype.js'
+import type { BlockHashOrEpochNumber } from '../../types/block.js'
 import type { Chain } from '../../types/chain.js'
 import type { ContractFunctionParameters } from '../../types/contract.js'
 import type { Hex } from '../../types/misc.js'
@@ -33,7 +34,11 @@ import {
   encodeFunctionData,
 } from '../../utils/index.js'
 import type { CallParameters } from './call.js'
+import { getEpochSelector } from './internal/formatEpochParameter.js'
 import { type ReadContractErrorType, readContract } from './readContract.js'
+
+type NoEpochSelector = { [key in keyof BlockHashOrEpochNumber]?: undefined }
+
 export type MulticallParameters<
   contracts extends readonly unknown[] = readonly ContractFunctionParameters[],
   allowFailure extends boolean = true,
@@ -41,15 +46,16 @@ export type MulticallParameters<
     optional?: boolean
     properties?: Record<string, any>
   } = {},
-> = Pick<CallParameters, 'epochNumber' | 'epochTag' | 'storageLimit'> & {
-  allowFailure?: allowFailure | boolean | undefined
-  batchSize?: number | undefined
-  contracts: MulticallContracts<
-    Narrow<contracts>,
-    { mutability: AbiStateMutability } & options
-  >
-  multicallAddress?: Address | undefined
-}
+> = BlockHashOrEpochNumber &
+  Pick<CallParameters, 'storageLimit'> & {
+    allowFailure?: allowFailure | boolean | undefined
+    batchSize?: number | undefined
+    contracts: MulticallContracts<
+      Narrow<contracts>,
+      { mutability: AbiStateMutability; properties: NoEpochSelector } & options
+    >
+    multicallAddress?: Address | undefined
+  }
 
 export type MulticallReturnType<
   contracts extends readonly unknown[] = readonly ContractFunctionParameters[],
@@ -82,12 +88,12 @@ export async function multicall<
   const {
     allowFailure = true,
     batchSize: batchSize_,
-    epochNumber,
-    epochTag,
     multicallAddress: multicallAddress_,
     storageLimit,
   } = parameters
-  const contracts = parameters.contracts as ContractFunctionParameters[]
+  const epoch = getEpochSelector(parameters)
+  const contracts = parameters.contracts as (ContractFunctionParameters &
+    NoEpochSelector)[]
 
   const batchSize =
     batchSize_ ??
@@ -103,7 +109,7 @@ export async function multicall<
       )
 
     multicallAddress = getChainContractAddress({
-      epochNumber,
+      epochNumber: epoch?.epochNumber,
       chain: client.chain,
       contract: 'multicall3',
     })
@@ -122,8 +128,17 @@ export async function multicall<
   const chunkedCalls: Aggregate3Calls[] = [[]]
   let currentChunk = 0
   let currentChunkSize = 0
-  for (let i = 0; i < contracts.length; i++) {
-    const { abi, address, args, functionName } = contracts[i]
+  for (const [index, contract] of contracts.entries()) {
+    if (
+      contract.blockHash !== undefined ||
+      contract.requirePivot !== undefined ||
+      contract.epochNumber !== undefined ||
+      contract.epochTag !== undefined
+    )
+      throw new BaseError(
+        `Move the state selector from contracts[${index}] to the top level of multicall.`,
+      )
+    const { abi, address, args, functionName } = contract
     try {
       const callData = encodeFunctionData({ abi, args, functionName })
 
@@ -177,11 +192,10 @@ export async function multicall<
         readContract,
         'readContract',
       )({
+        ...epoch,
         abi: multicall3Abi,
         address: multicallAddress!,
         args: [calls],
-        epochNumber,
-        epochTag,
         functionName: 'aggregate3',
         storageLimit,
       }),

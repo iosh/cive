@@ -876,7 +876,7 @@ export {
   type WatchEpochNumberErrorType,
   watchEpochNumber,
 } from './actions/public/watchEpochNumber.js'
-export type { Epoch } from './types/block.js'
+export type { BlockHashOrEpochNumber, Epoch } from './types/block.js'
 export {
   type WatchEpochsParameters,
   type WatchEpochsReturnType,

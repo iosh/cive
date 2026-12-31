@@ -1,10 +1,8 @@
 # simulateContract
 
-The `simulateContract` function **simulates**/**validates** a contract interaction. This is useful for retrieving **return data** and **revert reasons** of contract write functions.
+Simulate a contract write against an executed epoch to inspect its return value or revert reason. The simulation leaves the chain unchanged and costs no gas fees.
 
-This function does not require gas to execute and _**does not**_ change the state of the blockchain. It is almost identical to [`readContract`](/docs/contract/readContract), but also supports contract write functions.
-
-Internally, `simulateContract` uses a [Public Client](/docs/clients/public) to call the [`call`](/docs/actions/public/call) action with [ABI-encoded `data`](#TODO).
+Internally, `simulateContract` passes ABI-encoded data to the [`call`](/docs/actions/public/call) action.
 
 ## Usage
 
@@ -28,15 +26,13 @@ const { result } = await publicClient.simulateContract({
 
 ```ts [abi.ts]
 export const Abi = [
-  ...
   {
     inputs: [],
     name: "mint",
     outputs: [{ name: "", type: "uint32" }],
-    stateMutability: "view",
+    stateMutability: "nonpayable",
     type: "function",
   },
-  ...
 ] as const;
 ```
 
@@ -82,15 +78,13 @@ const { result } = await publicClient.simulateContract({
 
 ```ts [abi.ts]
 export const Abi = [
-  ...
   {
-    inputs: [{ name: "owner", type: "uint32" }],
+    inputs: [{ name: "tokenId", type: "uint32" }],
     name: "mint",
     outputs: [{ name: "", type: "uint32" }],
-    stateMutability: "view",
+    stateMutability: "nonpayable",
     type: "function",
   },
-  ...
 ] as const;
 ```
 
@@ -115,7 +109,7 @@ export const publicClient = createPublicClient({
 
 The `simulateContract` function also pairs well with `writeContract`.
 
-In the example below, we are **validating** if the contract write will be successful via `simulateContract`. If no errors are thrown, then we are all good. After that, we perform a contract write to execute the transaction.
+The returned `request` can be passed to `writeContract`. A successful simulation describes the selected state only. The state can change before the transaction executes.
 
 :::code-group
 
@@ -134,20 +128,18 @@ const hash = await walletClient.writeContract(request);
 
 ```ts [abi.ts]
 export const Abi = [
-  ...
   {
     inputs: [],
     name: "mint",
     outputs: [{ name: "", type: "uint32" }],
-    stateMutability: "view",
+    stateMutability: "nonpayable",
     type: "function",
   },
-  ...
 ] as const;
 ```
 
 ```ts [config.ts]
-import { createPublicClient, custom, http } from "cive";
+import { createPublicClient, createWalletClient, http } from "cive";
 import { privateKeyToAccount } from "cive/accounts";
 import { mainnet } from "cive/chains";
 
@@ -171,15 +163,15 @@ export const publicClient = createPublicClient({
 
 ### Handling Custom Errors
 
-In the example below, we are **catching** a [custom error](https://blog.soliditylang.org/2021/04/21/custom-errors/) thrown by the `simulateContract`. It is important to include the custom error item in the contract `abi`.
+Core Space reports a reverted `cfx_call` with code `-32015`, the message `Transaction reverted`, and revert bytes in `data`. Other execution errors can share the same code.
 
-You can access the custom error through the `data` attribute of the error:
+This example uses `viem` to match a [custom error](https://blog.soliditylang.org/2021/04/21/custom-errors/) with no arguments. Include `MintIsDisabled` in the ABI so that `encodeErrorResult` can compute the expected bytes.
 
 :::code-group
 
-```ts [example.ts] {13-27}
-import { BaseError, ContractFunctionRevertedError } from "cive";
-import { account, walletClient, publicClient } from "./config";
+```ts [example.ts]
+import { BaseError, encodeErrorResult } from "viem";
+import { account, publicClient } from "./config";
 import { Abi } from "./abi";
 
 try {
@@ -189,68 +181,56 @@ try {
     functionName: "mint",
     account,
   });
-} catch (err) {
-  if (err instanceof BaseError) {
-    const revertError = err.walk(
-      (err) => err instanceof ContractFunctionRevertedError
-    );
-    if (revertError instanceof ContractFunctionRevertedError) {
-      const errorName = revertError.data?.errorName ?? "";
-      // do something with `errorName`
-    }
-  }
+} catch (error) {
+  if (!(error instanceof BaseError)) throw error;
+  const cause = error.walk();
+  if (
+    !("code" in cause) ||
+    cause.code !== -32015 ||
+    cause.message !== "Transaction reverted" ||
+    !("data" in cause) ||
+    cause.data !== encodeErrorResult({ abi: Abi, errorName: "MintIsDisabled" })
+  ) throw error;
+
+  // Let the user know that minting is disabled.
 }
 ```
 
 ```ts [abi.ts]
 export const Abi = [
-  ...
   {
     inputs: [],
     name: "mint",
     outputs: [{ name: "", type: "uint32" }],
-    stateMutability: "view",
+    stateMutability: "nonpayable",
     type: "function",
   },
-  // Custom solidity error
   {
-    type: 'error',
+    type: "error",
     inputs: [],
-    name: 'MintIsDisabled'
+    name: "MintIsDisabled",
   },
-  ...
 ] as const;
 ```
 
 ```solidity [Example.sol]
-// ...
 error MintIsDisabled();
+
 contract Example {
-  // ...
-
-    function mint() public {
-      // ...
-      revert MintIsDisabled();
-      // ...
-    }
-
-  // ...
+  function mint() public returns (uint32) {
+    revert MintIsDisabled();
+  }
 }
 ```
 
 ```ts [config.ts]
-import { createPublicClient, custom, http } from "cive";
+import { createPublicClient, http } from "cive";
 import { privateKeyToAccount } from "cive/accounts";
 import { mainnet } from "cive/chains";
 
 // Local Account
 export const account = privateKeyToAccount("0x...", {
   networkId: mainnet.id,
-});
-
-export const walletClient = createWalletClient({
-  chain: mainnet,
-  transport: http(),
 });
 
 export const publicClient = createPublicClient({
@@ -269,7 +249,7 @@ The simulation result and write request. Type is inferred.
 
 ### address
 
-- **Type:** [`Address`](#TODO)
+- **Type:** `Address`
 
 The contract address.
 
@@ -284,7 +264,7 @@ const { result } = await publicClient.simulateContract({
 
 ### abi
 
-- **Type:** [`Abi`](#TODO)
+- **Type:** `Abi`
 
 The contract's ABI.
 
@@ -312,7 +292,7 @@ const { result } = await publicClient.simulateContract({
 });
 ```
 
-### account
+### account (optional)
 
 - **Type:** `Account | Address`
 
@@ -331,7 +311,7 @@ const { result } = await publicClient.simulateContract({
 
 ### accessList (optional)
 
-- **Type:** [`AccessList`](#TODO)
+- **Type:** `AccessList`
 
 The access list.
 
@@ -360,23 +340,27 @@ Arguments to pass to function call.
 
 ```ts
 const { result } = await publicClient.simulateContract({
-  address: "cfx:..",
+  address: "cfx:...",
   abi: Abi,
-  functionName: "balanceOf",
-  args: ["cfx:..."], // [!code focus]
+  functionName: "mint",
+  args: [69420], // [!code focus]
   account,
 });
 ```
 
+### blockHash and requirePivot (optional)
+
+Use [`blockHash`](/docs/actions/public/getBalance#blockhash-optional), `epochNumber`, or `epochTag` to select the state for the simulation. The hash must identify the pivot unless you set `requirePivot: false`. The returned `request` omits these query options and preserves transaction fields such as `epochHeight`.
+
 ### epochNumber (optional)
 
-- **Type:** `number`
+- **Type:** `bigint`
 
-The block number to perform the read against.
+The epoch number to simulate against.
 
 ```ts
 const { result } = await publicClient.simulateContract({
-  address: "cfx",
+  address: "cfx:...",
   abi: Abi,
   functionName: "mint",
   account,
@@ -386,19 +370,16 @@ const { result } = await publicClient.simulateContract({
 
 ### epochTag (optional)
 
-- **Type:** `latest_state` | `latest_confirmed` | `latest_checkpoint` | `earliest`
-
-- **Defaut:** `latest_state`
-
-The block number to perform the read against.
+- **Type:** `latest_state` | `latest_finalized` | `latest_confirmed` | `latest_checkpoint` | `earliest`
+- **Default:** `latest_state`
 
 ```ts
 const { result } = await publicClient.simulateContract({
-  address: "cfx",
+  address: "cfx:...",
   abi: Abi,
   functionName: "mint",
   account,
-  epochTag: "latest_state",, // [!code focus]
+  epochTag: "latest_state", // [!code focus]
 });
 ```
 
@@ -409,7 +390,7 @@ const { result } = await publicClient.simulateContract({
 The gas limit for the transaction.
 
 ```ts
-await walletClient.writeContract({
+await publicClient.simulateContract({
   address: "cfx:...",
   abi: Abi,
   functionName: "mint",
@@ -422,15 +403,17 @@ await walletClient.writeContract({
 
 - **Type:** `bigint`
 
-The price (in drop) to pay per gas. Only applies to [Legacy Transactions](#TODO).
+The price in drip per unit of gas for legacy and CIP-2930 transactions.
 
 ```ts
+import { parseGDrip } from "cive";
+
 const { result } = await publicClient.simulateContract({
   address: "cfx:...",
   abi: Abi,
   functionName: "mint",
   args: [69420],
-  accoun,
+  account,
   gasPrice: parseGDrip("20"), // [!code focus]
 });
 ```
@@ -439,9 +422,11 @@ const { result } = await publicClient.simulateContract({
 
 - **Type:** `bigint`
 
-Total fee per gas (in drop), inclusive of `maxPriorityFeePerGas`. Only applies to [CIP-1559 Transactions](#TODO)
+Maximum fee per gas in drip, including `maxPriorityFeePerGas`, for CIP-1559 transactions.
 
 ```ts
+import { parseGDrip } from "cive";
+
 const { result } = await publicClient.simulateContract({
   address: "cfx:...",
   abi: Abi,
@@ -456,9 +441,11 @@ const { result } = await publicClient.simulateContract({
 
 - **Type:** `bigint`
 
-Max priority fee per gas (in drop). Only applies to [EIP-1559 Transactions](#TODO)
+Maximum priority fee per gas in drip for CIP-1559 transactions.
 
 ```ts
+import { parseGDrip } from "cive";
+
 const { result } = await publicClient.simulateContract({
   address: "cfx:...",
   abi: Abi,
@@ -489,17 +476,19 @@ const { result } = await publicClient.simulateContract({
 
 ### value (optional)
 
-- **Type:** `number`
+- **Type:** `bigint`
 
-Value in wei sent with this transaction.
+Value in drip to simulate sending to a `payable` function. This example uses a payable version of `mint`.
 
 ```ts
+import { parseAbi, parseCFX } from "cive";
+
 const { result } = await publicClient.simulateContract({
   address: "cfx:...",
-  abi: Abi,
+  abi: parseAbi(["function mint(uint32 tokenId) payable returns (uint32)"]),
   functionName: "mint",
   args: [69420],
   account,
-  value: parseGDrip("1"), // [!code focus]
+  value: parseCFX("1"), // [!code focus]
 });
 ```

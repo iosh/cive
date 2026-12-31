@@ -250,6 +250,8 @@ export async function simulateContract<
       (abiItem) =>
         'name' in abiItem && abiItem.name === parameters.functionName,
     )
+    const { blockHash, requirePivot, epochNumber, epochTag, ...writeRequest } =
+      callRequest
     return {
       result,
       request: {
@@ -258,7 +260,7 @@ export async function simulateContract<
         args,
         dataSuffix,
         functionName,
-        ...callRequest,
+        ...writeRequest,
         account,
       },
     } as unknown as SimulateContractReturnType<

@@ -1,252 +1,122 @@
 # multicall
 
-Similar to [`readContract`](/docs/contract/readContract), but batches up multiple functions on a contract in a single RPC call via the [`multicall3` contract](https://github.com/mds1/multicall). 
+Read multiple contract functions at the same Core Space epoch. Each batch is one `cfx_call` to the [Multicall3 contract](https://github.com/mds1/multicall). For a single read, use [`readContract`](/docs/contract/readContract).
 
 ## Usage
 
-:::code-group
+This example reads two functions on the deployed Multicall3 contract itself. The entries in `contracts` can also target different contracts.
 
-```ts [example.ts]
-import { publicClient } from './client'
-import { test20TokenAbi } from './abi'
+```ts twoslash
+import { createPublicClient, http, parseAbi } from "cive";
+import { testnet } from "cive/chains";
 
-const test20Token = {
-  address: 'cfxtest:acfrcwu7yn4ysjybux326my6a743zw2zwjps5had1g',
-  abi: test20TokenAbi
-} as const
-
-const results = await publicClient.multicall({
-  contracts: [
-    {
-      ...test20Token,
-      functionName: 'totalSupply',
-    },
-    {
-      ...test20Token,
-      functionName: 'ownerOf',
-      args: [69420n]
-    },
-    {
-      ...test20Token,
-      functionName: 'mint'
-    }
-  ]
-})
-
-```
-
-```ts [abi.ts]
-export const test20TokenAbi = [
-  ...
-  {
-    inputs: [],
-    name: "totalSupply",
-    outputs: [{ name: "", type: "uint256" }],
-    stateMutability: "view",
-    type: "function",
-  },
-  {
-    inputs: [{ name: "tokenId", type: "uint256" }],
-    name: "ownerOf",
-    outputs: [{ name: "", type: "address" }],
-    stateMutability: "view",
-    type: "function",
-  },
-  {
-    inputs: [],
-    name: "mint",
-    outputs: [],
-    stateMutability: "view",
-    type: "function",
-  },
-  ...
+const publicClient = createPublicClient({ chain: testnet, transport: http() });
+const target = {
+  address: testnet.contracts.multicall3.address,
+  abi: parseAbi([
+    "function getChainId() view returns (uint256)",
+    "function getCurrentBlockTimestamp() view returns (uint256)",
+  ]),
+};
+const contracts = [
+  { ...target, functionName: "getChainId" },
+  { ...target, functionName: "getCurrentBlockTimestamp" },
 ] as const;
+
+const { hash } = await publicClient.getBlock({ epochTag: "latest_state" });
+const results = await publicClient.multicall({
+  blockHash: hash,
+  contracts,
+});
 ```
-
-```ts [client.ts]
-import { createPublicClient, http } from 'cive'
-import { testnet } from 'viem/chains'
-
-export const publicClient = createPublicClient({
-  chain: testnet,
-  transport: http()
-})
-```
-
-:::
 
 ## Return Value
 
-`({ data: <inferred>, status: 'success' } | { error: string, status: 'reverted' })[]`
-
-An array of results with accompanying status.
-
-Additionally, when [`allowFailure`](#allowfailure-optional) is set to `false`, it directly returns an array of inferred data:
-
-`(<inferred>)[]`
-
+Results are in the same order as `contracts`. By default each entry is either `{ status: "success", result }` or `{ status: "failure", error }`. With [`allowFailure: false`](#allowfailure-optional), the action returns the decoded values directly or throws.
 
 ## Parameters
 
 ### contracts.address
 
-- **Type:** [`Address`](#TODO)
+- **Type:** `Address`
 
-
-```ts
-const results = await publicClient.multicall({
-  contracts: [
-    {
-      address: 'cfxtest:...', // [!code focus]
-      abi: contractAbi,
-      functionName: 'totalSupply',
-    },
-    ...
-  ]
-})
-```
+The target contract's CIP-37 address.
 
 ### contracts.abi
 
-- **Type:** [`Abi`](#TODO)
+- **Type:** `Abi`
 
-The contract ABI.
-
-```ts
-const results = await publicClient.multicall({
-  contracts: [
-    {
-      address: 'cfxtest:...',
-      abi: contractAbi, // [!code focus]
-      functionName: 'totalSupply',
-    },
-    ...
-  ]
-})
-```
-
+The ABI used to encode the call and decode its result.
 
 ### contracts.functionName
 
-- **Type**: `string`
+- **Type:** `string`
 
-The function name to call.
-
-```ts
-const results = await publicClient.multicall({
-  contracts: [
-    {
-      address: 'cfxtest:...',
-      abi: contractAbi,
-      functionName: 'totalSupply', // [!code focus]
-    },
-    ...
-  ]
-})
-```
-
+The function to call on the target contract.
 
 ### contracts.args (optional)
 
-- **Type:** Inferred from ABI.
-
-Arguments to pass to function call.
-
-```ts
-const results = await publicClient.multicall({
-  contracts: [
-    {
-      address: 'cfxtest:...',
-      abi: contractAbi,
-      functionName: 'balanceOf',
-      args: ['cfxtest:...'] // [!code focus]
-    },
-    ...
-  ]
-})
-```
+Arguments are inferred from the function's ABI inputs. Omit `args` for a function with no inputs.
 
 ### allowFailure (optional)
 
 - **Type:** `boolean`
 - **Default:** `true`
 
-Whether or not the `multicall` function should throw if a call reverts. If set to `true` (default), and a call reverts, then `multicall` will fail silently and its error will be logged in the `results` array.
+Set to `false` to throw on a failed call. The client rejects conflicting selectors, selectors inside `contracts`, and `requirePivot` without a hash before sending a request, even with `allowFailure: true`.
 
 ```ts
-const results = await publicClient.multicall({
-  contracts: [
-    {
-      address: 'cfxtest:...',
-      abi: contractAbi,
-      functionName: 'totalSupply',
-    },
-    ...
-  ],
-  allowFailure: false // [!code focus]
-})
+const [chainId, timestamp] = await publicClient.multicall({
+  contracts,
+  allowFailure: false,
+});
 ```
 
 ### batchSize (optional)
 
 - **Type:** `number`
-- **Default:** [`client.batch.multicall.batchSize`](/docs/clients/public#batch-multicall-batchsize-optional) (if set) or `1024`
+- **Default:** `client.batch.multicall.batchSize` if configured, otherwise `1024`
 
-The maximum size (in bytes) for each calldata chunk. Set to `0` to disable the size limit.
+The size limit in bytes for the combined input data of the calls in a batch. Use `0` to disable splitting. Every batch receives the same epoch selector. A tag such as `latest_state` can advance between requests, so use a pivot hash or an epoch number to target a specific epoch.
 
-> Note: Some RPC Providers limit the amount of calldata (`data`) that can be sent in a single `cfx_call` request. It is best to check with your RPC Provider to see if there are any calldata size limits to `cfx_call` requests.
+### blockHash and requirePivot (optional)
+
+Choose **one state for the entire batch**. Set [`blockHash`](/docs/actions/public/getBalance#blockhash-optional), `epochNumber`, or `epochTag` at the top level of `multicall`. The node requires a pivot hash by default. Set `requirePivot: false` to use the current epoch of a non-pivot block.
+
+To reuse a [`readContract`](/docs/contract/readContract) request, move its selector to the top level as shown below.
 
 ```ts
-const results = await publicClient.multicall({
-  contracts: [
-    {
-      address: 'cfxtest:...',
-      abi: contractAbi,
-      functionName: 'totalSupply',
-    },
-    ...
-  ],
-  batchSize: 4096 // 4kB // [!code focus]
-})
+const read = { ...contracts[0], blockHash: hash, requirePivot: false };
+const { blockHash, requirePivot, ...call } = read;
+const values = await publicClient.multicall({
+  blockHash,
+  requirePivot,
+  contracts: [call, contracts[1]],
+});
 ```
+
+To compare two epochs, make two `multicall` requests. Multicall3 must exist in the selected epoch. If it does not, use individual `readContract` calls with `blockHash` instead.
 
 ### epochNumber (optional)
 
-- **Type:** `number`
+- **Type:** `bigint`
 
-The block number to perform the read against.
+The executed epoch to query.
 
-```ts
-const results = await publicClient.multicall({
-  contracts: [
-    {
-      address: 'cfxtest:...',
-      abi: contractAbi,
-      functionName: 'totalSupply',
-    },
-    ...
-  ],
-  epochNumber: 15121123, // [!code focus]
-})
-```
+### epochTag (optional)
+
+- **Type:** `latest_state` | `latest_finalized` | `latest_confirmed` | `latest_checkpoint` | `earliest`
+- **Default:** `latest_state`
+
+### storageLimit (optional)
+
+- **Type:** `bigint`
+
+The storage limit for each aggregate call.
 
 ### multicallAddress (optional)
 
-- **Type:** [`Address`](#TODO)
+- **Type:** `Address`
 - **Default:** `client.chain.contracts.multicall3.address`
 
-Address of Multicall Contract.
-
-```ts
-const results = await publicClient.multicall({
-  contracts: [
-    {
-      address: 'cfxtest:...',
-      abi: contractAbi,
-      functionName: 'totalSupply',
-    },
-    ...
-  ],
-  multicallAddress: 'cfxtest:...' // [!code focus]
-})
-```
+The CIP-37 address of Multicall3. Supply it explicitly if the client has no configured chain.

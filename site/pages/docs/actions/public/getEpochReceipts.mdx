@@ -1,6 +1,6 @@
 # getEpochReceipts
 
-Get all transaction receipts within the specific epoch.
+Get all transaction receipts in an epoch. The node must expose the Debug RPC module.
 
 ## Usage
 
@@ -26,14 +26,16 @@ export const publicClient = createPublicClient({
 
 ## Returns
 
-[`TransactionReceipt`](#TODO)[]
+`TransactionReceipt[][] | null`
+
+Receipts are grouped by block in execution order. An epoch that has not executed yet can return `null`.
 
 ## Parameters
 
 ### includeEthReceipts (optional)
 
 - **Type:** `boolean`
-- **Defaut:** `false`
+- **Default:** `false`
 
 ```ts
 const receipts = await publicClient.getEpochReceipts({
@@ -41,10 +43,28 @@ const receipts = await publicClient.getEpochReceipts({
 });
 ```
 
+### blockHash and requirePivot (optional)
+
+Pass [`blockHash`](/docs/actions/public/getBalance#blockhash-optional) to select an epoch by one of its blocks. The node requires a pivot hash by default. With `requirePivot: false`, a non-pivot hash also returns receipts for the **entire epoch**.
+
+This example uses the first block in execution order, which may be a non-pivot block.
+
+```ts
+const [blockHash] = await publicClient.getBlocksByEpoch({ epochTag: "latest_state" });
+if (!blockHash) throw new Error("No blocks found in the epoch");
+const receipts = await publicClient.getEpochReceipts({
+  blockHash,
+  requirePivot: false,
+  includeEthReceipts: true,
+});
+```
+
 ### epochTag (optional)
 
-- **Type:** `latest_state`| `latest_confirmed`| `latest_checkpoint` | `earliest`
-- **Defaut:** `latest_state`
+- **Type:** `latest_state` | `latest_mined` | `latest_finalized` | `latest_confirmed` | `latest_checkpoint` | `earliest`
+- **Default:** `latest_state`
+
+Unlike state queries such as [`getBalance`](/docs/actions/public/getBalance), this action accepts `latest_mined`. Its receipts may still be `null` because execution lags behind mining.
 
 ```ts
 const receipts = await publicClient.getEpochReceipts({
@@ -64,4 +84,4 @@ const receipts = await publicClient.getEpochReceipts({
 
 ## JSON-RPC Method
 
-[`cfx_getEpochReceipts`](https://doc.confluxnetwork.org/docs/core/build/json-rpc/cfx-namespace#cfx_getepochreceipts)
+[`cfx_getEpochReceipts`](https://doc.confluxnetwork.org/docs/core/build/json-rpc/debug_rpc#cfx_getepochreceipts)

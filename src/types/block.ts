@@ -1,6 +1,7 @@
 import type { Hash, Hex } from 'viem'
 import type { Address } from '../accounts/types.js'
 import type { Transaction } from './transaction.js'
+import type { OneOf } from './utils.js'
 
 export type Block<
   TQuantity = bigint,
@@ -142,3 +143,25 @@ export type EpochTag =
   | 'latest_mined'
 
 export type EpochNumber<TQuantity = bigint> = TQuantity
+
+export type BlockHashSelector = {
+  /** State reads use the end of the epoch containing this block. */
+  blockHash: Hash
+  /**
+   * Require the block to be the pivot. If false, use its current epoch even
+   * if it is not the pivot. Only valid with `blockHash`.
+   * @default true
+   */
+  requirePivot?: boolean | undefined
+}
+
+export type BlockHashOrEpochNumber<
+  TEpochTag extends EpochTag = Exclude<EpochTag, 'latest_mined'>,
+> = OneOf<
+  | BlockHashSelector
+  | { epochNumber?: EpochNumber | undefined }
+  | {
+      /** @default 'latest_state' */
+      epochTag?: TEpochTag | undefined
+    }
+>

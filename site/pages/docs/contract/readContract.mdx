@@ -1,10 +1,8 @@
 # readContract
 
-Calls a read-only function on a contract, and returns the response.
+Call a Solidity `view` or `pure` function and decode the result. The call leaves the chain unchanged and costs no gas fees.
 
-A "read-only" function (constant function) on a Solidity contract is denoted by a `view` or `pure` keyword. They can only read the state of the contract, and cannot make any changes to it. Since read-only methods do not change the state of the contract, they do not require any gas to be executed, and can be called by any user without the need to pay for gas.
-
-Internally, `readContract` uses a [Public Client](/docs/clients/public) to call the [`call`](/docs/actions/public/call)action with [ABI-encoded `data`](#TODO).
+Internally, `readContract` passes ABI-encoded data to the [`call`](/docs/actions/public/call) action.
 
 ## Usage
 
@@ -71,7 +69,6 @@ const data = await publicClient.readContract({
 
 ```ts [abi.ts]
 export const Abi = [
-  ...
   {
     inputs: [{ name: "owner", type: "address" }],
     name: "balanceOf",
@@ -79,7 +76,6 @@ export const Abi = [
     stateMutability: "view",
     type: "function",
   },
-  ...
 ] as const;
 ```
 
@@ -103,7 +99,7 @@ The response from the contract. Type is inferred.
 
 ### address
 
-- **Type:** [`Address`](#TODO)
+- **Type:** `Address`
 
 The contract address.
 
@@ -117,7 +113,7 @@ const data = await publicClient.readContract({
 
 ### abi
 
-- **Type:** [`Abi`](#TODO)
+- **Type:** `Abi`
 
 The contract's ABI.
 
@@ -179,11 +175,28 @@ const data = await publicClient.readContract({
 });
 ```
 
+### blockHash and requirePivot (optional)
+
+Pass [`blockHash`](/docs/actions/public/getBalance#blockhash-optional) instead of `epochNumber` or `epochTag` to read the contract at the end of that epoch. The hash must identify the pivot unless you set `requirePivot: false`. Reads by hash skip automatic multicall batching. The same options work with [contract instances](/docs/contract/getContract).
+
+```ts
+import { type Address, type Hash, getContract, parseAbi } from "cive";
+
+function totalSupplyAtBlock(address: Address, blockHash: Hash) {
+  const token = getContract({
+    address,
+    abi: parseAbi(["function totalSupply() view returns (uint256)"]),
+    client: publicClient,
+  });
+  return token.read.totalSupply({ blockHash, requirePivot: false });
+}
+```
+
 ### epochNumber (optional)
 
 - **Type:** `bigint`
 
-The block number to perform the read against.
+The epoch number to perform the read against.
 
 ```ts
 const data = await publicClient.readContract({
@@ -196,10 +209,8 @@ const data = await publicClient.readContract({
 
 ### epochTag (optional)
 
-- **Type:** `latest_state` | `latest_confirmed` | `latest_checkpoint` | `earliest`
+- **Type:** `latest_state` | `latest_finalized` | `latest_confirmed` | `latest_checkpoint` | `earliest`
 - **Default:** `latest_state`
-
-  The block number to perform the read against.
 
 ```ts
 const data = await publicClient.readContract({

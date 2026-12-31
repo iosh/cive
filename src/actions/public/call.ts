@@ -10,7 +10,6 @@ import {
   RawContractError,
   decodeFunctionResult,
   multicall3Abi,
-  numberToHex,
 } from 'viem'
 import type { GetCallErrorReturnType, RequestErrorType } from 'viem/utils'
 import type { Account, Address } from '../../accounts/types.js'
@@ -22,7 +21,7 @@ import type { Client } from '../../clients/createClient.js'
 import type { Transport } from '../../clients/transports/createTransport.js'
 import { aggregate3Signature } from '../../constants/contract.js'
 import type { ErrorType } from '../../errors/utils.js'
-import type { EpochNumber, EpochTag } from '../../types/block.js'
+import type { BlockHashOrEpochNumber, EpochTag } from '../../types/block.js'
 import type { Chain } from '../../types/chain.js'
 import type { RpcTransactionRequest } from '../../types/rpc.js'
 import type { TransactionRequest } from '../../types/transaction.js'
@@ -39,6 +38,7 @@ import {
   type CreateBatchSchedulerErrorType,
   createBatchScheduler,
 } from '../../utils/promise/createBatchScheduler.js'
+import { formatEpochParameter } from './internal/formatEpochParameter.js'
 
 export type FormattedCall<
   TChain extends Chain | undefined = Chain | undefined,
@@ -49,19 +49,7 @@ export type CallParameters<
 > = UnionOmit<FormattedCall<TChain>, 'from'> & {
   account?: Account | Address | undefined
   batch?: boolean | undefined
-} & (
-    | {
-        /**
-         * @default 'latest_state'
-         */
-        epochTag?: Exclude<EpochTag, 'latest_mined'> | undefined
-        epochNumber?: never | undefined
-      }
-    | {
-        epochTag?: never | undefined
-        epochNumber?: EpochNumber | undefined
-      }
-  )
+} & BlockHashOrEpochNumber
 
 export type CallReturnType = { data: Hex | undefined }
 
@@ -82,8 +70,6 @@ export async function call<TChain extends Chain | undefined>(
     accessList,
     batch = Boolean(client.batch?.multicall),
     epochHeight,
-    epochNumber,
-    epochTag = 'latest_state',
     data,
     gas,
     gasPrice,
@@ -98,14 +84,12 @@ export async function call<TChain extends Chain | undefined>(
   const account = account_ ? parseAccount(account_) : undefined
 
   try {
-    const _epochNumber =
-      typeof epochNumber !== 'undefined' ? numberToHex(epochNumber) : undefined
-    const epoch = _epochNumber || epochTag
+    const epoch = formatEpochParameter(args)
 
     const chainFormat = client.chain?.formatters?.transactionRequest?.format
     const format = chainFormat || formatTransactionRequest
 
-    const request = format({
+    const request: ExactPartial<RpcTransactionRequest> = format({
       accessList,
       from: account?.address,
       data,
@@ -120,13 +104,15 @@ export async function call<TChain extends Chain | undefined>(
       value,
       storageLimit,
     } as TransactionRequest)
-    if (batch && shouldPerformMulticall({ request })) {
+    // A block hash alone cannot tell us whether Multicall3 was deployed yet.
+    if (batch && typeof epoch === 'string' && shouldPerformMulticall(request)) {
       try {
         return await scheduleMulticall(client, {
-          ...request,
-          epochNumber,
-          epochTag,
-        } as unknown as ScheduleMulticallParameters<TChain>)
+          data: request.data,
+          to: request.to,
+          epoch,
+          epochNumber: args.epochNumber,
+        })
       } catch (err) {
         if (
           !(err instanceof ClientChainNotConfiguredError) &&
@@ -138,7 +124,7 @@ export async function call<TChain extends Chain | undefined>(
 
     const response = await client.request({
       method: 'cfx_call',
-      params: [request as ExactPartial<RpcTransactionRequest>, epoch],
+      params: [request, epoch],
     })
     if (response === '0x') return { data: undefined }
     return { data: response }
@@ -157,7 +143,9 @@ export async function call<TChain extends Chain | undefined>(
 // - The request has a target address,
 // - The target address is not already the aggregate3 signature,
 // - The request has no other properties (`nonce`, `gas`, etc cannot be sent with a multicall).
-function shouldPerformMulticall({ request }: { request: TransactionRequest }) {
+function shouldPerformMulticall(
+  request: ExactPartial<RpcTransactionRequest>,
+): request is { data: Hex; to: Address } {
   const { data, to, ...request_ } = request
   if (!data) return false
   if (data.startsWith(aggregate3Signature)) return false
@@ -169,54 +157,35 @@ function shouldPerformMulticall({ request }: { request: TransactionRequest }) {
   return true
 }
 
-type ScheduleMulticallParameters<TChain extends Chain | undefined> = Pick<
-  CallParameters<TChain>,
-  'epochNumber' | 'epochTag'
-> & {
+type ScheduleMulticallParameters = {
   data: Hex
-  multicallAddress?: Address | undefined
+  epoch: Exclude<EpochTag, 'latest_mined'> | Hex
+  epochNumber?: bigint | undefined
   to: Address
 }
 
 export type ScheduleMulticallErrorType =
   | GetChainContractAddressErrorType
-  | NumberToHexErrorType
   | CreateBatchSchedulerErrorType
   | EncodeFunctionDataErrorType
   | DecodeFunctionResultErrorType
   | ErrorType
 
-async function scheduleMulticall<TChain extends Chain | undefined>(
+async function scheduleMulticall(
   client: Client<Transport>,
-  args: ScheduleMulticallParameters<TChain>,
+  { data, epoch, epochNumber, to }: ScheduleMulticallParameters,
 ) {
   const { batchSize = 1024, wait = 0 } =
     typeof client.batch?.multicall === 'object' ? client.batch.multicall : {}
-  const {
+  if (!client.chain) throw new ClientChainNotConfiguredError()
+  const multicallAddress = getChainContractAddress({
     epochNumber,
-    epochTag = 'latest_state',
-    data,
-    multicallAddress: multicallAddress_,
-    to,
-  } = args
-
-  let multicallAddress = multicallAddress_
-  if (!multicallAddress) {
-    if (!client.chain) throw new ClientChainNotConfiguredError()
-
-    multicallAddress = getChainContractAddress({
-      epochNumber,
-      chain: client.chain,
-      contract: 'multicall3',
-    })
-  }
-
-  const epochNumberHex =
-    typeof epochNumber !== 'undefined' ? numberToHex(epochNumber) : undefined
-  const block = epochNumberHex || epochTag
+    chain: client.chain,
+    contract: 'multicall3',
+  })
 
   const { schedule } = createBatchScheduler({
-    id: `${client.uid}.${block}`,
+    id: `${client.uid}.${epoch}`,
     wait,
     shouldSplitBatch(args) {
       const size = args.reduce((size, { data }) => size + (data.length - 2), 0)
@@ -247,7 +216,7 @@ async function scheduleMulticall<TChain extends Chain | undefined>(
             data: calldata,
             to: multicallAddress,
           },
-          block,
+          epoch,
         ],
       })
       return decodeFunctionResult({

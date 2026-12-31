@@ -1,13 +1,18 @@
 import type { Index, Quantity } from 'viem'
 import type { Address, HexAddress } from '../accounts/types.js'
 import type { AccountPending, AccountPendingTransaction } from './account.js'
-import type { Block, EpochNumber, EpochTag } from './block.js'
+import type {
+  Block,
+  BlockHashSelector,
+  EpochNumber,
+  EpochTag,
+} from './block.js'
 import type { ChainAccount } from './chainAccount.js'
 import type { Deposit } from './deposit.js'
 import type { FeeHistory, FeeValues, GasAndCollateral } from './fee.js'
 import type { FilterRevert, LogFilter } from './filter.js'
 import type { Log } from './log.js'
-import type { Hex } from './misc.js'
+import type { Hash, Hex } from './misc.js'
 import type { NodeState } from './node.js'
 import type {
   PoSAccount,
@@ -61,6 +66,16 @@ export type RpcBlock<
 > = Block<Quantity, TIncludeTransactions, TBlockTag, TTransaction>
 
 export type RpcEpochNumber = EpochNumber<Quantity>
+
+export type RpcBlockHashOrEpochNumber =
+  | EpochTag
+  | RpcEpochNumber
+  | `hash:${Hash}`
+  | (OneOf<BlockHashSelector | { epochNumber: RpcEpochNumber }> & {
+      epochTag?: undefined
+    })
+
+export type RpcStateEpoch = Exclude<RpcBlockHashOrEpochNumber, 'latest_mined'>
 
 export type RpcSponsor = Sponsor<Quantity>
 
