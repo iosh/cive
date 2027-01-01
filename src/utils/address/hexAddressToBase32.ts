@@ -1,11 +1,15 @@
-import { type Hex, hexToBytes, padHex, stringToBytes, toHex } from 'viem'
+import { type Hex, hexToBytes, numberToBytes } from 'viem'
 import type { Address, AddressType } from '../../accounts/types.js'
+import {
+  ALPHABET,
+  CHECKSUM_LENGTH,
+  LOWERCASE_ALPHABET,
+  VERSION_BYTE,
+  getAddressChecksum,
+} from './cip37.js'
 import { convertBit } from './convertBit.js'
 import { getAddressTypeByHexAddress } from './getAddressType.js'
 import { getNetworkPrefixByNetworkId } from './getNetworkIdPrefixByNetworkId.js'
-import { polyMod } from './polyMod.js'
-
-export const VERSION_BYTE = 0
 
 export type HexAddressToBase32Parameters<
   TNetworkId extends number | undefined = undefined,
@@ -15,8 +19,6 @@ export type HexAddressToBase32Parameters<
   networkId: TNetworkId
   verbose?: TVerbose | undefined
 }
-
-const ALPHABET = 'ABCDEFGHJKMNPRSTUVWXYZ0123456789'
 
 export function hexAddressToBase32<
   TNetworkId extends number = number,
@@ -31,49 +33,29 @@ export function hexAddressToBase32<
   TAddressType,
   TVerbose
 > {
-  const hexBuffer = hexToBytes(hexAddress)
+  const networkName = getNetworkPrefixByNetworkId(networkId)
+  const addressBytes = hexToBytes(hexAddress)
 
-  const addressType = getAddressTypeByHexAddress(hexBuffer)
+  const payload = new Uint8Array(1 + addressBytes.length)
+  payload[0] = VERSION_BYTE
+  payload.set(addressBytes, 1)
 
-  const netName = getNetworkPrefixByNetworkId(networkId).toUpperCase()
+  const digits = convertBit(payload, 8, 5, true)
 
-  const netName5Bits = stringToBytes(netName).map((_byte) => _byte & 31)
+  const checksum = getAddressChecksum(networkName, digits, CHECKSUM_LENGTH)
+  const checksumBytes = numberToBytes(checksum, { size: 5 })
 
-  const payload5Bits = convertBit(
-    new Uint8Array([VERSION_BYTE, ...hexBuffer]),
-    8,
-    5,
-    true,
-  )
-  const checksumBigInt = polyMod(
-    new Uint8Array([
-      ...netName5Bits,
-      0,
-      ...payload5Bits,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-    ]),
-  )
-  let checksumHex = toHex(checksumBigInt)
-  if (checksumHex.length < 12) {
-    checksumHex = padHex(checksumHex, { dir: 'left', size: 5 })
+  digits.push(...convertBit(checksumBytes, 8, 5, true))
+
+  const alphabet = verbose ? ALPHABET : LOWERCASE_ALPHABET
+  let encoded = ''
+  for (const digit of digits) encoded += alphabet[digit]
+
+  let prefix: string = networkName
+  if (verbose) {
+    const type = getAddressTypeByHexAddress(addressBytes)
+    prefix = `${networkName}:type.${type}`.toUpperCase()
   }
 
-  const checksumBytes = hexToBytes(checksumHex)
-  const checksum5Bits = convertBit(checksumBytes, 8, 5, true)
-
-  const payload = payload5Bits.map((_byte2) => ALPHABET[_byte2]).join('')
-  const checksum = checksum5Bits.map((_byte3) => ALPHABET[_byte3]).join('')
-
-  return (
-    verbose
-      ? `${netName}:TYPE.${addressType.toUpperCase()}:${payload}${checksum}`
-      : `${netName}:${payload}${checksum}`.toLowerCase()
-  ) as Address<TNetworkId, TAddressType, TVerbose>
+  return `${prefix}:${encoded}` as Address<TNetworkId, TAddressType, TVerbose>
 }

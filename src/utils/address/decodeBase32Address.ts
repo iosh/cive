@@ -1,50 +1,24 @@
-import { bytesToHex, stringToBytes } from 'viem'
+import { bytesToHex } from 'viem'
 import type { Address, AddressType, HexAddress } from '../../accounts/types.js'
 import {
   AddressTypeNotMatchError,
   InvalidAddressVersionError,
   MixedCaseAddressError,
 } from '../../errors/address.js'
+import { InvalidAddressError } from '../errors/address.js'
+import {
+  ALPHABET,
+  CHECKSUM_LENGTH,
+  LOWERCASE_ALPHABET,
+  VERSION_BYTE,
+  getAddressChecksum,
+} from './cip37.js'
 import { convertBit } from './convertBit.js'
 import { getAddressTypeByHexAddress } from './getAddressType.js'
 import { getNetworkIdByNetworkIdPrefix } from './getNetworkIdByNetworkIdPrefix.js'
-import { VERSION_BYTE } from './hexAddressToBase32.js'
-import { polyMod } from './polyMod.js'
 
-const ALPHABET_MAP: Record<string, number> = {
-  '0': 22,
-  '1': 23,
-  '2': 24,
-  '3': 25,
-  '4': 26,
-  '5': 27,
-  '6': 28,
-  '7': 29,
-  '8': 30,
-  '9': 31,
-  A: 0,
-  B: 1,
-  C: 2,
-  D: 3,
-  E: 4,
-  F: 5,
-  G: 6,
-  H: 7,
-  J: 8,
-  K: 9,
-  M: 10,
-  N: 11,
-  P: 12,
-  R: 13,
-  S: 14,
-  T: 15,
-  U: 16,
-  V: 17,
-  W: 18,
-  X: 19,
-  Y: 20,
-  Z: 21,
-}
+const PAYLOAD_LENGTH = 34 // One version byte and a 20-byte address in Base32.
+
 export type DecodeBase32AddressParameters<
   TNetworkId extends number | undefined = undefined,
   TAddressType extends AddressType | undefined = undefined,
@@ -72,47 +46,63 @@ export function decodeBase32Address<
   TAddressType,
   TVerbose
 >): DecodeBase32AddressReturnType {
-  if (address !== address.toLowerCase() && address !== address.toUpperCase()) {
+  const isLowercase = address === address.toLowerCase()
+
+  if (!isLowercase && address !== address.toUpperCase()) {
     throw new MixedCaseAddressError({ address })
   }
 
-  const [, netName, shouldHaveType, payload, checksum] = address
-    .toUpperCase()
-    .match(/^([^:]+):(.+:)?(.{34})(.{8})$/) || ['', '', '', '', '']
+  // Keep a fourth part to detect extra separators after a verbose address.
+  const parts = address.split(':', 4)
 
-  const netName5Bits = stringToBytes(netName).map((_byte) => _byte & 0b11111)
-  const payload5Bits = Array.from(payload, (char) => ALPHABET_MAP[char])
-  const checksum5Bits = Array.from(checksum, (char) => ALPHABET_MAP[char])
+  if (parts.length !== 2 && parts.length !== 3) {
+    throw new InvalidAddressError({ address })
+  }
+
+  const networkName = parts[0]
+  const typeLabel = parts.length === 3 ? parts[1] : undefined
+  const encoded = parts[parts.length - 1]
+
+  if (encoded.length !== PAYLOAD_LENGTH + CHECKSUM_LENGTH) {
+    throw new InvalidAddressError({ address })
+  }
+
+  const networkId = getNetworkIdByNetworkIdPrefix(networkName)
+  const alphabet = isLowercase ? LOWERCASE_ALPHABET : ALPHABET
+  const digits = new Uint8Array(encoded.length)
+
+  for (let i = 0; i < encoded.length; i++) {
+    const value = alphabet.indexOf(encoded[i])
+
+    if (value < 0) throw new InvalidAddressError({ address })
+
+    digits[i] = value
+  }
 
   const [version, ...addressBytes] = convertBit(
-    new Uint8Array([...payload5Bits]),
+    digits.subarray(0, PAYLOAD_LENGTH),
     5,
     8,
   )
+
   if (version !== VERSION_BYTE) {
     throw new InvalidAddressVersionError({ address })
   }
-  const byteAddress = new Uint8Array([...addressBytes])
-  const networkId = getNetworkIdByNetworkIdPrefix(netName)
+
+  const byteAddress = new Uint8Array(addressBytes)
   const type = getAddressTypeByHexAddress(byteAddress)
 
-  if (shouldHaveType && `type.${type}:` !== shouldHaveType.toLowerCase()) {
+  if (typeLabel !== undefined && typeLabel.toLowerCase() !== `type.${type}`) {
     throw new AddressTypeNotMatchError({ address })
   }
 
-  if (strict) {
-    const valid = polyMod(
-      new Uint8Array([...netName5Bits, 0, ...payload5Bits, ...checksum5Bits]),
-    )
-
-    if (valid) {
-      throw new InvalidAddressVersionError({ address })
-    }
+  if (strict && getAddressChecksum(networkName, digits) !== 0n) {
+    throw new InvalidAddressVersionError({ address })
   }
 
   return {
     address: bytesToHex(byteAddress),
-    type: type,
-    networkId: networkId,
+    type,
+    networkId,
   }
 }
