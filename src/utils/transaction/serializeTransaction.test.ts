@@ -1,27 +1,129 @@
-import { keccak256, parseEther, parseGwei } from 'viem'
-import { describe, expect, test } from 'vitest'
+import {
+  FeeConflictError,
+  IntegerOutOfRangeError,
+  keccak256,
+  maxUint64,
+  maxUint256,
+  padHex,
+} from 'viem'
+import { describe, expect, expectTypeOf, test } from 'vitest'
+import { accounts } from '~test/src/constants.js'
 import { sign } from '../../accounts/utils/sign.js'
 import type {
   TransactionSerializableBase,
   TransactionSerializableEIP2930,
+  TransactionSerializedEIP2930,
+  TransactionSerializedLegacy,
 } from '../../types/transaction.js'
+import { InvalidAddressError } from '../errors/address.js'
+import { parseGDrip } from '../unit/parseGDrip.js'
 import { serializeTransaction } from './serializeTransaction.js'
 
 const base = {
   to: 'cfxtest:aak39z1fdm02v71y33znvaxwthh99skcp2s48zasbp',
   nonce: 785,
-  value: parseEther('0'),
+  value: 0n,
   storageLimit: 100n,
   epochHeight: 100n,
   gas: 21000n,
 } satisfies TransactionSerializableBase
 
+test('gasPrice selects CIP-2930 only when an access list is present', () => {
+  const tx = { chainId: 1, gasPrice: 1n }
+  const legacy = serializeTransaction(tx)
+  const typed = serializeTransaction({ ...tx, accessList: [] as const })
+  expectTypeOf(legacy).toEqualTypeOf<TransactionSerializedLegacy>()
+  expectTypeOf(typed).toEqualTypeOf<TransactionSerializedEIP2930>()
+  expect(legacy).toBe('0xc9800180808080800180')
+  expect(typed).toBe('0x63667801ca800180808080800180c0')
+
+  // Both type and accessList are optional on TransactionSerializableEIP2930.
+  const encode = (tx: TransactionSerializableEIP2930) =>
+    serializeTransaction(tx)
+  expectTypeOf(encode).returns.toEqualTypeOf<
+    TransactionSerializedLegacy | TransactionSerializedEIP2930
+  >()
+  expect(encode(tx)).toBe(legacy)
+  expect(encode({ ...tx, type: 'eip2930' })).toBe(typed)
+})
+
+test('an explicit signature overrides the one on the transaction', () => {
+  const signature = { v: 0n, r: padHex('0x01'), s: padHex('0x02') }
+  const tx = { type: 'eip1559', chainId: 1, ...signature, v: 1n } as const
+  expect(serializeTransaction(tx, signature)).toBe(
+    '0x63667802cfcb80808080808080800180c0800102',
+  )
+})
+
+test('encodes historical CIP-1559 fees without applying current signing rules', () => {
+  const tx = { chainId: 1, maxFeePerGas: 2n, maxPriorityFeePerGas: 3n }
+  expect(serializeTransaction(tx)).toBe('0x63667802cb80030280808080800180c0')
+})
+
+test('enforces the Core Space integer widths before RLP encoding', () => {
+  const tx = { chainId: 1, maxFeePerGas: 1n }
+  for (const [field, value] of [
+    ['storageLimit', maxUint64 + 1n],
+    ['epochHeight', maxUint64 + 1n],
+    ['gas', maxUint256 + 1n],
+    ['value', maxUint256 + 1n],
+    ['maxPriorityFeePerGas', maxUint256 + 1n],
+  ] as const)
+    expect(
+      () => serializeTransaction({ ...tx, [field]: value }),
+      field,
+    ).toThrow(IntegerOutOfRangeError)
+})
+
+test('rejects malformed transaction fields before encoding', () => {
+  const tx = { chainId: 1, gasPrice: 1n }
+  expect(() => serializeTransaction({ ...tx, nonce: Number.NaN })).toThrow(
+    'nonce',
+  )
+  // @ts-expect-error JavaScript callers can pass NaN, which is falsy like zero.
+  expect(() => serializeTransaction({ ...tx, gas: Number.NaN })).toThrow(
+    'safe integer',
+  )
+  expect(() => serializeTransaction({ ...tx, data: '0x123' })).toThrow('bytes')
+  // @ts-expect-error An empty string is not a CIP-37 address.
+  expect(() => serializeTransaction({ ...tx, to: '' })).toThrow(
+    InvalidAddressError,
+  )
+  // @ts-expect-error An explicit signature must be complete.
+  expect(() => serializeTransaction(tx, {})).toThrow('signature')
+})
+
+test('rejects mixed fee models on unsigned transactions, even with equal prices', () => {
+  const tx = { chainId: 1, gasPrice: 1n }
+  // @ts-expect-error Fee fields conflict even if the cap is zero.
+  expect(() => serializeTransaction({ ...tx, maxFeePerGas: 0n })).toThrow(
+    FeeConflictError,
+  )
+  const mixed = {
+    ...tx,
+    type: 'eip1559',
+    maxFeePerGas: tx.gasPrice,
+    maxPriorityFeePerGas: 0n,
+    from: accounts[0].base32Address,
+    hash: undefined,
+    r: undefined,
+    s: undefined,
+    v: undefined,
+  } as const
+  // @ts-expect-error Equal fees on a new transaction still conflict.
+  expect(() => serializeTransaction(mixed)).toThrow(FeeConflictError)
+  // @ts-expect-error CIP-1559 transactions cannot carry a gas price.
+  expect(() => serializeTransaction({ ...tx, type: 'eip1559' })).toThrow(
+    'gasPrice',
+  )
+})
+
 describe('1559', () => {
   const baseEip1559 = {
     ...base,
     chainId: 1,
-    maxFeePerGas: parseGwei('2'),
-    maxPriorityFeePerGas: parseGwei('2'),
+    maxFeePerGas: parseGDrip('2'),
+    maxPriorityFeePerGas: parseGDrip('2'),
   }
 
   test('default', () => {
@@ -57,7 +159,7 @@ describe('2930', () => {
         ],
       },
     ],
-    gasPrice: parseGwei('2'),
+    gasPrice: parseGDrip('2'),
   } satisfies TransactionSerializableEIP2930
 
   test('default', () => {

@@ -1,271 +1,226 @@
 import {
-  type AssertTransactionLegacyErrorType,
+  BaseError,
+  type BaseErrorType,
   type ConcatHexErrorType,
-  type GetTransactionTypeErrorType,
-  type InvalidLegacyVErrorType,
-  type ToHexErrorType,
+  type FromRlpReturnType,
+  InvalidChainIdError,
+  type InvalidChainIdErrorType,
+  type InvalidSValueErrorType,
+  type NumberToHexErrorType,
+  type PadHexErrorType,
   type ToRlpErrorType,
   concatHex,
-  toHex,
+  numberToHex,
   toRlp,
+  trim,
 } from 'viem'
-import {
-  rlpTransaction1559Type,
-  rlpTransaction2930Type,
-} from '../../constants/transaction.js'
+import { transactionPrefixes } from '../../constants/transaction.js'
 import type { ErrorType } from '../../errors/utils.js'
-import type { Signature, SignatureLegacy } from '../../types/misc.js'
+import type { Hex, Signature } from '../../types/misc.js'
 import type {
+  ReadonlyAccessList,
   TransactionSerializable,
-  TransactionSerializableEIP1559,
-  TransactionSerializableEIP2930,
   TransactionSerializableGeneric,
-  TransactionSerializableLegacy,
   TransactionSerialized,
-  TransactionSerializedEIP1559,
-  TransactionSerializedEIP2930,
-  TransactionSerializedLegacy,
   TransactionType,
 } from '../../types/transaction.js'
 import type { OneOf } from '../../types/utils.js'
 import { base32AddressToHex } from '../address/base32AddressToHex.js'
 import {
-  type AssertTransactionEIP1559ErrorType,
-  type AssertTransactionEIP2930ErrorType,
-  assertTransactionEIP1559,
-  assertTransactionEIP2930,
-  assertTransactionLegacy,
+  type AssertTransactionErrorType,
+  assertTransaction,
 } from './assertTransaction.js'
+import { getTransactionSignature } from './getTransactionSignature.js'
 import {
   type GetTransactionType,
+  type GetTransactionTypeErrorType,
   getTransactionType,
 } from './getTransactionType.js'
+import { getUnsignedTransactionFields } from './getUnsignedTransactionFields.js'
 import {
   type SerializeAccessListErrorType,
   serializeAccessList,
 } from './serializeAccessList.js'
 
+type SerializableInput = TransactionSerializable<
+  bigint,
+  number,
+  ReadonlyAccessList
+>
+
 export type SerializedTransactionReturnType<
-  transaction extends TransactionSerializable = TransactionSerializable,
-  _transactionSerialized extends
-    TransactionType = GetTransactionType<transaction>,
-> = TransactionSerialized<_transactionSerialized>
+  transaction extends SerializableInput = TransactionSerializable,
+  _transactionType extends TransactionType = GetTransactionType<transaction>,
+> = TransactionSerialized<_transactionType>
 
 export type SerializeTransactionFn<
   transaction extends TransactionSerializableGeneric = TransactionSerializable,
-  ///
-  _transactionType extends TransactionType = never,
-> = typeof serializeTransaction<
-  OneOf<TransactionSerializable | transaction>,
-  _transactionType
->
+  _transactionType extends TransactionType = string,
+> = (
+  transaction: OneOf<TransactionSerializable | transaction>,
+  signature?: Signature | undefined,
+) => TransactionSerialized<_transactionType>
 
 export type SerializeTransactionErrorType =
+  | AssertTransactionErrorType
+  | BaseErrorType
+  | ConcatHexErrorType
   | GetTransactionTypeErrorType
-  | SerializeTransactionEIP1559ErrorType
-  | SerializeTransactionEIP2930ErrorType
-  | SerializeTransactionLegacyErrorType
+  | InvalidChainIdErrorType
+  | InvalidSValueErrorType
+  | NumberToHexErrorType
+  | PadHexErrorType
+  | SerializeAccessListErrorType
+  | ToRlpErrorType
   | ErrorType
 
+/**
+ * Serializes a Core Space transaction for signing or broadcasting.
+ *
+ * @param transaction - Transaction fields, optionally including a signature
+ *   from `parseTransaction`.
+ * @param signature - Overrides any signature on the transaction.
+ * @returns The signing payload when unsigned, or the raw bytes accepted by
+ *   `cfx_sendRawTransaction` when signed.
+ */
 export function serializeTransaction<
-  const transaction extends TransactionSerializable,
-  ///
+  const transaction extends SerializableInput,
   _transactionType extends TransactionType = GetTransactionType<transaction>,
 >(
   transaction: transaction,
   signature?: Signature | undefined,
-): SerializedTransactionReturnType<transaction, _transactionType> {
-  const type = getTransactionType(transaction) as GetTransactionType
+): SerializedTransactionReturnType<transaction, _transactionType>
+export function serializeTransaction(
+  transaction: SerializableInput,
+  signature_?: Signature,
+): Hex {
+  const fields = getUnsignedTransactionFields(transaction)
+  const type = getTransactionType(fields)
+  const { chainId = type === 'legacy' ? 1 : undefined } = fields
+  if (
+    chainId === undefined ||
+    !Number.isInteger(chainId) ||
+    chainId < 1 ||
+    chainId > 0xffffffff
+  )
+    throw new InvalidChainIdError({ chainId })
+  if (type !== 'legacy' && type !== 'eip2930' && type !== 'eip1559')
+    throw new BaseError(`Unsupported Core Space transaction type "${type}".`)
 
-  if (type === 'eip1559')
-    return serializeTransactionEIP1559(
-      transaction as TransactionSerializableEIP1559,
-      signature,
-    ) as SerializedTransactionReturnType<transaction>
+  assertTransaction(fields)
+  const tx = serializeFields(fields, chainId)
+  const signature = getTransactionSignature(transaction, signature_)
 
-  if (type === 'eip2930')
-    return serializeTransactionEIP2930(
-      transaction as TransactionSerializableEIP2930,
-      signature,
-    ) as SerializedTransactionReturnType<transaction>
-
-  return serializeTransactionLegacy(
-    transaction as TransactionSerializableLegacy,
-    signature as SignatureLegacy,
-  ) as SerializedTransactionReturnType<transaction>
+  if (type === 'eip1559') return serializeTransactionEIP1559(tx, signature)
+  if (type === 'eip2930') return serializeTransactionEIP2930(tx, signature)
+  return serializeTransactionLegacy(tx, signature)
 }
 
-type SerializeTransactionEIP1559ErrorType =
-  | AssertTransactionEIP1559ErrorType
-  | ConcatHexErrorType
-  | InvalidLegacyVErrorType
-  | ToHexErrorType
-  | ToRlpErrorType
-  | SerializeAccessListErrorType
-  | ErrorType
+type SerializedFields = ReturnType<typeof serializeFields>
 
-function serializeTransactionEIP1559(
-  transaction: TransactionSerializableEIP1559,
-  signature?: Signature | undefined,
-): TransactionSerializedEIP1559 {
-  const {
-    chainId,
-    gas,
-    nonce,
-    to,
-    value,
-    maxFeePerGas,
-    maxPriorityFeePerGas,
-    accessList,
-    data,
-    storageLimit,
-    epochHeight,
-  } = transaction
-
-  assertTransactionEIP1559(transaction)
-  const serializedAccessList = serializeAccessList(accessList)
-  const toHexAddress = to ? base32AddressToHex({ address: to }) : undefined
-
-  //[nonce, maxPriorityFeePerGas, maxFeePerGas, gas, to, value, storageLimit, epochHeight, chainId, data, accessList]
-  const serializedTransaction = [
-    nonce ? toHex(nonce) : '0x',
-    maxPriorityFeePerGas ? toHex(maxPriorityFeePerGas) : '0x',
-    maxFeePerGas ? toHex(maxFeePerGas) : '0x',
-    gas ? toHex(gas) : '0x',
-    toHexAddress ?? '0x',
-    value ? toHex(value) : '0x',
-    storageLimit ? toHex(storageLimit) : '0x',
-    epochHeight ? toHex(epochHeight) : '0x',
-    toHex(chainId),
-    data ?? '0x',
-    serializedAccessList,
-  ]
-
-  if (signature) {
-    return concatHex([
-      rlpTransaction1559Type,
-      toRlp([
-        serializedTransaction,
-        signature.v ? toHex(signature.v) : '0x',
-        signature.r,
-        signature.s,
-      ]),
-    ]) as TransactionSerializedEIP1559
-  }
-
-  return concatHex([
-    rlpTransaction1559Type,
-    toRlp(serializedTransaction),
-  ]) as TransactionSerializedEIP1559
+function serializeFields(tx: TransactionSerializableGeneric, chainId: number) {
+  // RLP integers use the shortest byte string. Zero is the empty byte
+  // string (encoded as 0x80), while a zero byte would encode as 0x00.
+  return {
+    nonce: tx.nonce ? numberToHex(tx.nonce) : '0x',
+    gasPrice: tx.gasPrice ? numberToHex(tx.gasPrice) : '0x',
+    maxPriorityFeePerGas: tx.maxPriorityFeePerGas
+      ? numberToHex(tx.maxPriorityFeePerGas)
+      : '0x',
+    maxFeePerGas: tx.maxFeePerGas ? numberToHex(tx.maxFeePerGas) : '0x',
+    gas: tx.gas ? numberToHex(tx.gas) : '0x',
+    to: tx.to == null ? '0x' : base32AddressToHex({ address: tx.to }),
+    value: tx.value ? numberToHex(tx.value) : '0x',
+    storageLimit: tx.storageLimit ? numberToHex(tx.storageLimit) : '0x',
+    epochHeight: tx.epochHeight ? numberToHex(tx.epochHeight) : '0x',
+    chainId: numberToHex(chainId),
+    data: tx.data ?? '0x',
+    accessList: tx.accessList,
+  } as const
 }
-
-type SerializeTransactionEIP2930ErrorType =
-  | AssertTransactionEIP2930ErrorType
-  | ConcatHexErrorType
-  | InvalidLegacyVErrorType
-  | ToHexErrorType
-  | ToRlpErrorType
-  | SerializeAccessListErrorType
-  | ErrorType
-
-function serializeTransactionEIP2930(
-  transaction: TransactionSerializableEIP2930,
-  signature?: Signature | undefined,
-): TransactionSerializedEIP2930 {
-  const {
-    chainId,
-    gas,
-    data,
-    nonce,
-    to,
-    value,
-    accessList,
-    gasPrice,
-    storageLimit,
-    epochHeight,
-  } = transaction
-
-  assertTransactionEIP2930(transaction)
-  const toHexAddress = to ? base32AddressToHex({ address: to }) : undefined
-  const serializedAccessList = serializeAccessList(accessList)
-
-  const serializedTransaction = [
-    nonce ? toHex(nonce) : '0x',
-    gasPrice ? toHex(gasPrice) : '0x',
-    gas ? toHex(gas) : '0x',
-    toHexAddress ?? '0x',
-    value ? toHex(value) : '0x',
-    storageLimit ? toHex(storageLimit) : '0x',
-    epochHeight ? toHex(epochHeight) : '0x',
-    toHex(chainId),
-    data ?? '0x',
-    serializedAccessList,
-  ]
-
-  if (signature) {
-    return concatHex([
-      rlpTransaction2930Type,
-      toRlp([
-        serializedTransaction,
-        signature.v ? toHex(signature.v) : '0x',
-        signature.r,
-        signature.s,
-      ]),
-    ]) as TransactionSerializedEIP2930
-  }
-
-  return concatHex([
-    rlpTransaction2930Type,
-    toRlp(serializedTransaction),
-  ]) as TransactionSerializedEIP2930
-}
-
-type SerializeTransactionLegacyErrorType =
-  | AssertTransactionLegacyErrorType
-  | InvalidLegacyVErrorType
-  | ToHexErrorType
-  | ToRlpErrorType
-  | ErrorType
 
 function serializeTransactionLegacy(
-  transaction: TransactionSerializableLegacy,
-  signature?: SignatureLegacy | undefined,
-): TransactionSerializedLegacy {
-  const {
-    chainId = 1,
-    gas,
-    data,
-    nonce,
-    to,
-    value,
-    gasPrice,
-    storageLimit,
-    epochHeight,
-  } = transaction
+  tx: SerializedFields,
+  signature?: Signature,
+) {
+  return encodeTransactionBytes(
+    'legacy',
+    [
+      tx.nonce,
+      tx.gasPrice,
+      tx.gas,
+      tx.to,
+      tx.value,
+      tx.storageLimit,
+      tx.epochHeight,
+      tx.chainId,
+      tx.data,
+    ],
+    signature,
+  )
+}
 
-  assertTransactionLegacy(transaction)
+function serializeTransactionEIP2930(
+  tx: SerializedFields,
+  signature?: Signature,
+) {
+  return encodeTransactionBytes(
+    'eip2930',
+    [
+      tx.nonce,
+      tx.gasPrice,
+      tx.gas,
+      tx.to,
+      tx.value,
+      tx.storageLimit,
+      tx.epochHeight,
+      tx.chainId,
+      tx.data,
+      serializeAccessList(tx.accessList),
+    ],
+    signature,
+  )
+}
 
-  const serializedTransaction = [
-    nonce ? toHex(nonce) : '0x',
-    gasPrice ? toHex(gasPrice) : '0x',
-    gas ? toHex(gas) : '0x',
-    to ? base32AddressToHex({ address: to }) : '0x',
-    value ? toHex(value) : '0x',
-    storageLimit ? toHex(storageLimit) : '0x',
-    epochHeight ? toHex(epochHeight) : '0x',
-  ]
+function serializeTransactionEIP1559(
+  tx: SerializedFields,
+  signature?: Signature,
+) {
+  return encodeTransactionBytes(
+    'eip1559',
+    [
+      tx.nonce,
+      tx.maxPriorityFeePerGas,
+      tx.maxFeePerGas,
+      tx.gas,
+      tx.to,
+      tx.value,
+      tx.storageLimit,
+      tx.epochHeight,
+      tx.chainId,
+      tx.data,
+      serializeAccessList(tx.accessList),
+    ],
+    signature,
+  )
+}
 
-  if (signature) {
-    return toRlp([
-      [...serializedTransaction, toHex(chainId), data ?? '0x'],
-      signature.v ? toHex(signature.v) : '0x',
-      signature.r,
-      signature.s,
-    ]) as TransactionSerializedLegacy
-  }
-  return toRlp([
-    ...serializedTransaction,
-    toHex(chainId),
-    data ?? '0x',
-  ]) as TransactionSerializedLegacy
+/**
+ * @internal Encodes the signing payload or signed transaction bytes.
+ * The type prefix precedes the RLP list in both forms.
+ */
+export function encodeTransactionBytes(
+  type: keyof typeof transactionPrefixes,
+  body: readonly FromRlpReturnType<'hex'>[],
+  signature?: Signature,
+): Hex {
+  const payload: readonly FromRlpReturnType<'hex'>[] = signature
+    ? [
+        body,
+        signature.v ? numberToHex(signature.v) : '0x',
+        trim(signature.r),
+        trim(signature.s),
+      ]
+    : body
+  return concatHex([transactionPrefixes[type], toRlp(payload)])
 }

@@ -10,10 +10,12 @@ import type {
 } from '../constants/networkName.js'
 import type { TypedData } from '../types/abitype.js'
 import type { Hex, SignableMessage } from '../types/misc.js'
-import type { TransactionSerializable } from '../types/transaction.js'
 import type { TypedDataDefinition } from '../types/typedData.js'
 import type { OneOf, Prettify } from '../types/utils.js'
-import type { SerializeTransactionFn } from '../utils/transaction/serializeTransaction.js'
+import type {
+  SerializeTransactionFn,
+  serializeTransaction,
+} from '../utils/transaction/serializeTransaction.js'
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////
 // Addresses
@@ -112,12 +114,16 @@ export type HexAddress = `0x${string}`
 
 export type AccountSource = Address | CustomSource
 
-export type CustomSource = {
+export type CustomSource = AccountMethods<SerializeTransactionFn> & {
   address: Address
+}
+
+type AccountMethods<defaultSerializer extends SerializeTransactionFn> = {
   signMessage: ({ message }: { message: SignableMessage }) => Promise<Hex>
   signTransaction: <
     serializer extends
-      SerializeTransactionFn<TransactionSerializable> = SerializeTransactionFn<TransactionSerializable>,
+      | SerializeTransactionFn
+      | defaultSerializer = defaultSerializer,
     transaction extends Parameters<serializer>[0] = Parameters<serializer>[0],
   >(
     transaction: transaction,
@@ -152,7 +158,12 @@ export type LocalAccount<
   TSource extends string = string,
   TAddress extends Address = Address,
 > = Prettify<
-  Omit<CustomSource, 'address'> & {
+  // Built-in signers copy readonly lists. Custom signers may need writable ones.
+  AccountMethods<
+    TSource extends 'privateKey' | 'hd'
+      ? typeof serializeTransaction
+      : SerializeTransactionFn
+  > & {
     address: TAddress
     publicKey: Hex
     source: TSource

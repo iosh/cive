@@ -1,11 +1,21 @@
 import type { Hash, Hex, OneOf, Signature } from 'viem'
 import type { Address } from '../accounts/types.js'
+import type { transactionPrefixes } from '../constants/transaction.js'
 import type { FeeValuesEIP1559, FeeValuesLegacy } from './fee.js'
 import type { Log } from './log.js'
-import type { Branded, ExactPartial, IsNever } from './utils.js'
+import type { Branded, ExactPartial } from './utils.js'
 
-export type AccessList = { address: Address; storageKeys: Hex[] }[]
-export type TransactionType = 'legacy' | 'eip1559' | 'eip2930' | (string & {})
+export type AccessList<TAddress extends Address = Address> = {
+  address: TAddress
+  storageKeys: Hex[]
+}[]
+
+export type ReadonlyAccessList = readonly {
+  address: Address
+  storageKeys: readonly Hex[]
+}[]
+
+export type TransactionType = keyof SerializedByType | (string & {})
 
 export type TransactionReceipt<
   TQuantity = bigint,
@@ -112,7 +122,7 @@ export type TransactionBase<
   from: Address
   /** Transaction recipient or `null` if deploying a contract */
   to: Address | null
-  /** Value in wei sent with this transaction */
+  /** Value in Drip sent with this transaction */
   value: TQuantity
   /** Unique number identifying this transaction */
   nonce: TIndex
@@ -122,10 +132,10 @@ export type TransactionBase<
   gas: TQuantity
   /** Hash of this transaction */
   hash: Hash
-  /**the maximum amount of storage space that can be consumed by the transaction. */
+  /** Maximum storage space the transaction can consume, in bytes. */
   storageLimit: TQuantity
 
-  /**the epoch number of the blockchain, which is used to sets an expiration time for the transaction */
+  /** Reference epoch used to check the validity window of the transaction. */
   epochHeight: TPending extends true ? null : TQuantity
 
   /** Hash of block containing this transaction or `null` if pending */
@@ -207,7 +217,7 @@ export type TransactionRequestBase<TQuantity = bigint, TIndex = number> = {
   /** Gas provided for transaction execution */
   gas?: TQuantity | undefined
 
-  /** Value in wei sent with this transaction */
+  /** Value in Drip sent with this transaction */
   value?: TQuantity | undefined
 
   /** Contract code or a hashed method call with encoded args */
@@ -215,9 +225,9 @@ export type TransactionRequestBase<TQuantity = bigint, TIndex = number> = {
 
   /** Unique number identifying this transaction */
   nonce?: TIndex | undefined
-  /**the maximum amount of storage space that can be consumed by the transaction. */
+  /** Maximum storage space the transaction can consume, in bytes. */
   storageLimit?: TQuantity | undefined
-  /** the epoch number of the blockchain, which is used to sets an expiration time for the transaction */
+  /** Reference epoch used to check the validity window of the transaction. */
   epochHeight?: TQuantity | undefined
 }
 
@@ -267,17 +277,24 @@ export type TransactionRequest<TQuantity = bigint, TIndex = number> = OneOf<
   | TransactionRequestEIP1559<TQuantity, TIndex>
 >
 
-export type TransactionSerializedEIP1559 = `0x63667802${string}`
-export type TransactionSerializedEIP2930 = `0x63667801${string}`
+export type TransactionSerializedEIP1559 =
+  `${typeof transactionPrefixes.eip1559}${string}`
+export type TransactionSerializedEIP2930 =
+  `${typeof transactionPrefixes.eip2930}${string}`
 export type TransactionSerializedLegacy = Branded<`0x${string}`, 'legacy'>
 export type TransactionSerializedGeneric = `0x${string}`
+
+type SerializedByType = {
+  legacy: TransactionSerializedLegacy
+  eip2930: TransactionSerializedEIP2930
+  eip1559: TransactionSerializedEIP1559
+}
+
 export type TransactionSerialized<
-  TType extends TransactionType = TransactionType,
-  result =
-    | (TType extends 'eip1559' ? TransactionSerializedEIP1559 : never)
-    | (TType extends 'eip2930' ? TransactionSerializedEIP2930 : never)
-    | (TType extends 'legacy' ? TransactionSerializedLegacy : never),
-> = IsNever<result> extends true ? TransactionSerializedGeneric : result
+  TType extends TransactionType = keyof SerializedByType,
+> = TType extends keyof SerializedByType
+  ? SerializedByType[TType]
+  : TransactionSerializedGeneric
 
 export type TransactionSerializableBase<
   TQuantity = bigint,
@@ -297,9 +314,10 @@ export type TransactionSerializableLegacy<
 export type TransactionSerializableEIP2930<
   TQuantity = bigint,
   TIndex = number,
+  TAccessList extends ReadonlyAccessList = AccessList,
 > = TransactionSerializableBase<TQuantity, TIndex> &
   ExactPartial<FeeValuesLegacy<TQuantity>> & {
-    accessList?: AccessList | undefined
+    accessList?: TAccessList | undefined
     chainId: number
     type?: 'eip2930' | undefined
     yParity?: number | undefined
@@ -307,9 +325,10 @@ export type TransactionSerializableEIP2930<
 export type TransactionSerializableEIP1559<
   TQuantity = bigint,
   TIndex = number,
+  TAccessList extends ReadonlyAccessList = AccessList,
 > = TransactionSerializableBase<TQuantity, TIndex> &
   ExactPartial<FeeValuesEIP1559<TQuantity>> & {
-    accessList?: AccessList | undefined
+    accessList?: TAccessList | undefined
     chainId: number
     type?: 'eip1559' | undefined
     yParity?: number | undefined
@@ -319,7 +338,7 @@ export type TransactionSerializableGeneric<
   TQuantity = bigint,
   TIndex = number,
 > = TransactionSerializableBase<TQuantity, TIndex> & {
-  accessList?: AccessList | undefined
+  accessList?: ReadonlyAccessList | undefined
   chainId?: number | undefined
   gasPrice?: TQuantity | undefined
   maxFeePerBlobGas?: TQuantity | undefined
@@ -331,8 +350,9 @@ export type TransactionSerializableGeneric<
 export type TransactionSerializable<
   TQuantity = bigint,
   TIndex = number,
+  TAccessList extends ReadonlyAccessList = AccessList,
 > = OneOf<
   | TransactionSerializableLegacy<TQuantity, TIndex>
-  | TransactionSerializableEIP2930<TQuantity, TIndex>
-  | TransactionSerializableEIP1559<TQuantity, TIndex>
+  | TransactionSerializableEIP2930<TQuantity, TIndex, TAccessList>
+  | TransactionSerializableEIP1559<TQuantity, TIndex, TAccessList>
 >

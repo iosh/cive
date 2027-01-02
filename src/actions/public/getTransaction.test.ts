@@ -1,6 +1,8 @@
-import { afterAll, beforeAll, expect, test } from 'vitest'
+import { keccak256 } from 'viem'
+import { assert, afterAll, beforeAll, expect, test } from 'vitest'
 import { devConflux } from '~test/src/conflux/client.js'
 import { accounts, getTestAccount } from '~test/src/constants.js'
+import { serializeTransaction } from '../../utils/transaction/serializeTransaction.js'
 import { parseGDrip } from '../../utils/unit/parseGDrip.js'
 import { mine } from '../test/mine.js'
 import { sendTransaction } from '../wallet/sendTransaction.js'
@@ -123,6 +125,12 @@ test('get transaction 1559', async () => {
   expect(tx.gasPrice).toBe(maxFeePerGas)
   expect(typeof tx.yParity).toBe('number')
   expect(tx.yParity).toBe(Number(tx.v))
+
+  // The node also reports the fee cap as gasPrice. Only the two CIP-1559
+  // fee fields are part of the signed transaction.
+  const { epochHeight } = tx
+  assert(tx.type === 'eip1559' && epochHeight !== null)
+  expect(keccak256(serializeTransaction({ ...tx, epochHeight }))).toBe(hash)
 })
 
 test('get transaction legacy omits yParity', async () => {

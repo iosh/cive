@@ -1,15 +1,18 @@
-import { afterAll, beforeAll, describe, expect, test } from 'vitest'
+import { TipAboveFeeCapError, padHex } from 'viem'
+import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest'
 import { devConflux } from '~test/src/conflux/client.js'
-import { accounts } from '~test/src/constants.js'
-
+import { accounts, getTestAccount } from '~test/src/constants.js'
 import { privateKeyToAccount } from '../../accounts/privateKeyToAccount.js'
+import { toAccount } from '../../accounts/toAccount.js'
 import type {
   TransactionRequestBase,
   TransactionRequestEIP1559,
   TransactionRequestEIP2930,
   TransactionRequestLegacy,
+  TransactionSerializable,
 } from '../../types/transaction.js'
 import { parseGDrip } from '../../utils/index.js'
+import { parseTransaction } from '../../utils/transaction/parseTransaction.js'
 import { signTransaction } from './signTransaction.js'
 
 const client = devConflux.getClient()
@@ -30,11 +33,73 @@ const base = {
   storageLimit: 1000n,
 } satisfies TransactionRequestBase
 
+test.each([
+  { kind: 'local', account: getTestAccount(sourceAccount) },
+  { kind: 'JSON-RPC', account: sourceAccount.base32Address },
+])(
+  'captures the $kind request before fetching the chain ID',
+  async ({ account }) => {
+    const to = accounts[1].base32Address
+    const storageKeys = [padHex('0x01')]
+    class Transfer {
+      account = account
+      gasPrice = parseGDrip('2')
+      accessList = [{ address: to, storageKeys }]
+      get to() {
+        return to
+      }
+    }
+
+    const signing = signTransaction(client, new Transfer())
+    storageKeys.push(padHex('0x02'))
+
+    const tx = parseTransaction({
+      serializedTransaction: await signing,
+      networkId: sourceAccount.netId,
+    })
+    expect(tx.to).toBe(to)
+    expect(tx.accessList?.[0].storageKeys).toEqual([padHex('0x01')])
+  },
+)
+
+test('passes the original extension values to a custom signer', async () => {
+  const signer = getTestAccount(sourceAccount)
+  const sign = vi.fn((tx: TransactionSerializable) =>
+    signer.signTransaction(tx),
+  )
+  let payload = '0x1234'
+  const signing = signTransaction(client, {
+    account: toAccount({ ...signer, signTransaction: sign }),
+    gasPrice: parseGDrip('2'),
+    get payload() {
+      return payload
+    },
+    accessList: [{ address: signer.address, storageKeys: [], label: 'sender' }],
+  })
+  payload = '0x5678'
+  await signing
+  expect(sign.mock.calls[0][0]).toMatchObject({
+    payload: '0x1234',
+    accessList: [{ label: 'sender' }],
+  })
+})
+
 describe('1559', () => {
   const baseEip1559 = {
     ...base,
     type: 'eip1559',
   } as const satisfies TransactionRequestEIP1559
+
+  test('rejects a priority fee above a zero cap for a JSON-RPC account', async () => {
+    await expect(
+      signTransaction(client, {
+        account: sourceAccount.base32Address,
+        ...baseEip1559,
+        maxFeePerGas: 0n,
+        maxPriorityFeePerGas: 1n,
+      }),
+    ).rejects.toThrow(TipAboveFeeCapError)
+  })
 
   test('default: local', async () => {
     const signature = await signTransaction(client, {

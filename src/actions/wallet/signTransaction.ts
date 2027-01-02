@@ -32,7 +32,9 @@ import {
   assertRequest,
 } from '../../utils/transaction/assertRequest.js'
 import type { GetTransactionType } from '../../utils/transaction/getTransactionType.js'
+import { copyTransactionForSigning } from '../../utils/transaction/getUnsignedTransactionFields.js'
 import { type GetChainIdErrorType, getChainId } from '../public/getChainId.js'
+
 export type SignTransactionRequest<
   chain extends Chain | undefined = Chain | undefined,
 > = UnionOmit<FormattedTransactionRequest<chain>, 'from'>
@@ -65,11 +67,8 @@ export async function signTransaction<
   client: Client<Transport, chain, account>,
   parameters: SignTransactionParameters<chain, account, request>,
 ): Promise<SignTransactionReturnType<request>> {
-  const {
-    account: account_ = client.account,
-    chain = client.chain,
-    ...transaction
-  } = parameters
+  const { account: account_ = client.account, chain = client.chain } =
+    parameters
 
   if (!account_)
     throw new AccountNotFoundError({
@@ -77,10 +76,12 @@ export async function signTransaction<
     })
   const account = parseAccount(account_)
 
-  assertRequest({
-    account,
-    ...parameters,
+  // Capture the fields used by both signers before waiting for the chain ID.
+  const transaction = copyTransactionForSigning(parameters, {
+    preserveExtensions: true,
+    exclude: ['account', 'chain'],
   })
+  assertRequest(transaction, account)
 
   const chainId = await getAction(client, getChainId, 'getChainId')({})
   if (chain !== null)
@@ -94,13 +95,10 @@ export async function signTransaction<
     formatters?.transactionRequest?.format || formatTransactionRequest
 
   if (account.type === 'local') {
-    return account.signTransaction(
-      {
-        ...transaction,
-        chainId,
-      } as TransactionSerializable,
-      { serializer: client.chain?.serializers?.transaction },
-    ) as Promise<SignTransactionReturnType<request>>
+    transaction.chainId = chainId
+    return account.signTransaction(transaction as TransactionSerializable, {
+      serializer: client.chain?.serializers?.transaction,
+    }) as Promise<SignTransactionReturnType<request>>
   }
 
   return await client.request(
@@ -108,7 +106,7 @@ export async function signTransaction<
       method: 'cfx_signTransaction',
       params: [
         {
-          ...format(transaction as unknown as TransactionRequest),
+          ...format(transaction as TransactionRequest),
           chainId: numberToHex(chainId),
           from: account.address,
         } as unknown as RpcTransactionRequest,

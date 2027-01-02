@@ -1,9 +1,11 @@
-import { afterAll, beforeAll, expect, test, vi } from 'vitest'
+import { MaxFeePerGasTooLowError, TipAboveFeeCapError } from 'viem'
+import { afterAll, beforeAll, expect, expectTypeOf, test, vi } from 'vitest'
 import { devConflux } from '~test/src/conflux/client.js'
 import { accounts, getTestAccount } from '~test/src/constants.js'
 
 import { createWalletClient } from '../../clients/createWalletClient.js'
 import { custom } from '../../clients/transports/custom.js'
+import type { TransactionRequest } from '../../types/transaction.js'
 import { parseCFX } from '../../utils/unit/parseCFX.js'
 import { parseGDrip } from '../../utils/unit/parseGDrip.js'
 import * as getBlock from '../public/getBlock.js'
@@ -56,19 +58,23 @@ test('default', async () => {
   `)
 })
 
-test('1559', async () => {
+test('uses CIP-1559 when optional fees are omitted on a base fee block', async () => {
   await mine(client, { blocks: 5 })
   await mine(client, { blocks: 5 })
   const block = await getBlock.getBlock(client)
+  const defaults: Pick<TransactionRequest, 'gasPrice' | 'accessList'> = {}
   const {
     maxFeePerGas,
     maxPriorityFeePerGas,
     nonce: _nonce,
     ...rest
   } = await prepareTransactionRequest(client, {
+    ...defaults,
     to: sourceAccount.address,
     value: parseCFX('1'),
   })
+  expectTypeOf(rest.type).toEqualTypeOf<'legacy' | 'eip2930' | 'eip1559'>()
+  expectTypeOf(rest.gasPrice).toEqualTypeOf<bigint | undefined>()
   expect(maxFeePerGas).toEqual(block.baseFeePerGas! + maxPriorityFeePerGas!)
   expect(rest).toMatchInlineSnapshot(`
     {
@@ -398,4 +404,37 @@ test('preserves caller-supplied gasPrice even when chain fee hook is defined', a
 
   expect(request.gasPrice).toBe(parseGDrip('10'))
   expect(estimateFeesPerGas).not.toHaveBeenCalled()
+})
+
+test('a fee hook only fills missing CIP-1559 fees', async () => {
+  const args = {
+    chain: {
+      ...client.chain,
+      fees: {
+        estimateFeesPerGas: async () => ({
+          maxFeePerGas: 99n,
+          maxPriorityFeePerGas: 1n,
+        }),
+      },
+    },
+    type: 'eip1559',
+    parameters: ['fees'],
+  } as const
+
+  // A non-enumerable cap is still explicit, including a cap of zero.
+  const capped = Object.defineProperty({ ...args }, 'maxFeePerGas', {
+    value: 0n,
+  })
+  await expect(prepareTransactionRequest(client, capped)).rejects.toThrow(
+    MaxFeePerGasTooLowError,
+  )
+  await expect(
+    prepareTransactionRequest(client, { ...args, maxFeePerGas: 3n }),
+  ).resolves.toMatchObject({ maxFeePerGas: 3n, maxPriorityFeePerGas: 1n })
+  await expect(
+    prepareTransactionRequest(client, { ...args, maxPriorityFeePerGas: 0n }),
+  ).resolves.toMatchObject({ maxFeePerGas: 99n, maxPriorityFeePerGas: 0n })
+  await expect(
+    prepareTransactionRequest(client, { ...args, maxPriorityFeePerGas: 100n }),
+  ).rejects.toThrow(TipAboveFeeCapError)
 })

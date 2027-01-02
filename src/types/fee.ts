@@ -22,7 +22,7 @@ export type FeeHistory<TQuantity = bigint> = {
 }
 
 export type FeeValuesLegacy<TQuantity = bigint> = {
-  /** Base fee per gas. */
+  /** Gas price in Drip per unit of gas. */
   gasPrice: TQuantity
   maxFeePerGas?: never | undefined
   maxPriorityFeePerGas?: never | undefined
@@ -30,9 +30,9 @@ export type FeeValuesLegacy<TQuantity = bigint> = {
 
 export type FeeValuesEIP1559<TQuantity = bigint> = {
   gasPrice?: never | undefined
-  /** Total fee per gas in wei (gasPrice/baseFeePerGas + maxPriorityFeePerGas). */
+  /** Maximum total fee in Drip per unit of gas. */
   maxFeePerGas: TQuantity
-  /** Max priority fee per gas (in wei). */
+  /** Maximum priority fee in Drip per unit of gas. */
   maxPriorityFeePerGas: TQuantity
 }
 

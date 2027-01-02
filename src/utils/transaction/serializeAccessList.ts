@@ -1,54 +1,49 @@
 import {
+  BaseError,
+  type BaseErrorType,
   InvalidStorageKeySizeError,
   type InvalidStorageKeySizeErrorType,
+  isHex,
 } from 'viem'
 import type { ErrorType } from '../../errors/utils.js'
 import type { Hex } from '../../types/misc.js'
-import type { AccessList } from '../../types/transaction.js'
+import type { ReadonlyAccessList } from '../../types/transaction.js'
 import { base32AddressToHex } from '../address/base32AddressToHex.js'
 import { type IsAddressErrorType, isAddress } from '../address/isAddress.js'
-
 import {
   InvalidAddressError,
   type InvalidAddressErrorType,
 } from '../errors/address.js'
 
-export type RecursiveArray<T> = T | readonly RecursiveArray<T>[]
 export type SerializeAccessListErrorType =
+  | BaseErrorType
   | InvalidStorageKeySizeErrorType
   | InvalidAddressErrorType
   | IsAddressErrorType
   | ErrorType
 
-/*
- * Serialize an  EIP-2930 access list
- * @remarks
- * Use to create a transaction serializer with support for EIP-2930 access lists
+/**
+ * Builds the RLP field shared by CIP-2930 and CIP-1559 transactions.
+ * The order of both addresses and storage keys is part of the signing payload.
  *
- * @param accessList - Array of objects of address and arrays of Storage Keys
- * @throws InvalidAddressError, InvalidStorageKeySizeError
- * @returns Array of hex strings
+ * @param accessList - CIP-37 addresses and their 32-byte storage keys.
+ * @returns A list of `[address, storageKeys]` pairs with 20-byte hex addresses.
+ * @throws InvalidAddressError if an address is invalid.
+ * @throws InvalidStorageKeySizeError if a key is not 32 bytes long.
+ * @throws BaseError if a key is not a hex byte string.
  */
 export function serializeAccessList(
-  accessList?: AccessList | undefined,
-): RecursiveArray<Hex> {
-  if (!accessList || accessList.length === 0) return []
+  accessList: ReadonlyAccessList = [],
+): [Hex, readonly Hex[]][] {
+  return accessList.map(({ address, storageKeys }) => {
+    if (!isAddress(address)) throw new InvalidAddressError({ address })
 
-  const serializedAccessList = []
-  for (let i = 0; i < accessList.length; i++) {
-    const { address, storageKeys } = accessList[i]
-
-    for (let j = 0; j < storageKeys.length; j++) {
-      if (storageKeys[j].length - 2 !== 64) {
-        throw new InvalidStorageKeySizeError({ storageKey: storageKeys[j] })
-      }
+    for (const key of storageKeys) {
+      if (!isHex(key, { even: true }))
+        throw new BaseError('Expected hexadecimal bytes for the storage key.')
+      if (key.length !== 66)
+        throw new InvalidStorageKeySizeError({ storageKey: key })
     }
-
-    if (!isAddress(address)) {
-      throw new InvalidAddressError({ address })
-    }
-
-    serializedAccessList.push([base32AddressToHex({ address }), storageKeys])
-  }
-  return serializedAccessList
+    return [base32AddressToHex({ address }), storageKeys]
+  })
 }

@@ -1,12 +1,9 @@
-import { concatHex, stringToHex } from 'viem'
-
-export const legacyTransactionTypes = stringToHex('cfx')
-
 /**
- * toRLP(concatHex([transaction2930Type, .....]))
+ * Core Space prepends these bytes to both unsigned and signed RLP payloads.
+ * Typed transactions use ASCII "cfx" (0x636678) followed by one type byte.
  */
-export const rlpTransaction2930Type = concatHex([stringToHex('cfx'), '0x01'])
-/**
- * toRLP(concatHex([transaction1559Type, .....]))
- */
-export const rlpTransaction1559Type = concatHex([stringToHex('cfx'), '0x02'])
+export const transactionPrefixes = {
+  legacy: '0x', // No prefix. The transaction starts with the RLP list.
+  eip2930: '0x63667801',
+  eip1559: '0x63667802',
+} as const

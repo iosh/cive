@@ -18,6 +18,7 @@ import type {
   DeriveChain,
   GetChainParameter,
 } from '../../types/chain.js'
+import type { FeeValues } from '../../types/fee.js'
 import type {
   TransactionRequest,
   TransactionRequestEIP1559,
@@ -29,14 +30,13 @@ import type {
   ExactPartial,
   IsNever,
   Prettify,
+  RequiredBy,
   UnionOmit,
-  UnionRequiredBy,
 } from '../../types/utils.js'
 import type { FormattedTransactionRequest } from '../../utils/formatters/transactionRequest.js'
 import { getAction } from '../../utils/getAction.js'
 import {
   type AssertRequestErrorType,
-  type AssertRequestParameters,
   assertRequest,
 } from '../../utils/transaction/assertRequest.js'
 import {
@@ -72,11 +72,21 @@ export type PrepareTransactionRequestParameterType =
   | 'type'
   | 'epochHeight'
   | 'storageLimit'
+
 type ParameterTypeToParameters<
   parameterType extends PrepareTransactionRequestParameterType,
-> = parameterType extends 'fees'
-  ? 'maxFeePerGas' | 'maxPriorityFeePerGas' | 'gasPrice'
-  : parameterType
+> = parameterType extends 'fees' ? keyof FeeValues : parameterType
+
+// Require only the fees used by this branch of the transaction union.
+type PreparedRequest<
+  request,
+  fields extends keyof request,
+> = request extends unknown
+  ? RequiredBy<
+      request,
+      { [key in fields]: request[key] extends undefined ? never : key }[fields]
+    >
+  : never
 
 export type PrepareTransactionRequestRequest<
   chain extends Chain | undefined = Chain | undefined,
@@ -123,17 +133,20 @@ export type PrepareTransactionRequestReturnType<
     accountOverride
   >,
   _derivedChain extends Chain | undefined = DeriveChain<chain, chainOverride>,
-  _transactionType = request['type'] extends string | undefined
-    ? request['type']
-    : GetTransactionType<request> extends 'legacy'
-      ? unknown
-      : GetTransactionType<request>,
+  // If fees can be omitted, the block may determine the transaction type.
+  _transactionType = request extends
+    | { type: string }
+    | { gasPrice: bigint }
+    | { maxFeePerGas: bigint }
+    | { maxPriorityFeePerGas: bigint }
+    ? GetTransactionType<request>
+    : unknown,
   _transactionRequest extends TransactionRequest =
     | (_transactionType extends 'legacy' ? TransactionRequestLegacy : never)
     | (_transactionType extends 'eip1559' ? TransactionRequestEIP1559 : never)
     | (_transactionType extends 'eip2930' ? TransactionRequestEIP2930 : never),
 > = Prettify<
-  UnionRequiredBy<
+  PreparedRequest<
     Extract<
       UnionOmit<FormattedTransactionRequest<_derivedChain>, 'from'> &
         (_derivedChain extends Chain
@@ -205,11 +218,20 @@ export async function prepareTransactionRequest<
 
   const request = {
     ...args,
-    ...(account ? { from: account?.address } : {}),
+    ...(account ? { from: account.address } : {}),
     to,
     data,
     accessList,
   }
+
+  // Object spread skips inherited and non-enumerable fees. Capture them
+  // before estimation without reading an enumerable getter a second time.
+  for (const key of [
+    'gasPrice',
+    'maxFeePerGas',
+    'maxPriorityFeePerGas',
+  ] as const)
+    if (!(key in request) && key in args) request[key] = args[key]
 
   let block: Block | undefined
   async function getBlock(epochNumber: EpochNumber): Promise<Block> {
@@ -319,22 +341,23 @@ export async function prepareTransactionRequest<
           })
 
         if (
-          typeof args.maxPriorityFeePerGas === 'undefined' &&
-          args.maxFeePerGas &&
-          args.maxFeePerGas < maxPriorityFeePerGas
+          typeof request.maxPriorityFeePerGas === 'undefined' &&
+          typeof request.maxFeePerGas !== 'undefined' &&
+          request.maxFeePerGas < maxPriorityFeePerGas
         )
           throw new MaxFeePerGasTooLowError({
             maxPriorityFeePerGas,
           })
 
-        request.maxPriorityFeePerGas = maxPriorityFeePerGas
-        request.maxFeePerGas = maxFeePerGas
+        // A chain may estimate both fees even when the caller supplied one.
+        request.maxPriorityFeePerGas ??= maxPriorityFeePerGas
+        request.maxFeePerGas ??= maxFeePerGas
       }
     } else {
       // Legacy fees
       if (
-        typeof args.maxFeePerGas !== 'undefined' ||
-        typeof args.maxPriorityFeePerGas !== 'undefined'
+        typeof request.maxFeePerGas !== 'undefined' ||
+        typeof request.maxPriorityFeePerGas !== 'undefined'
       )
         throw new Eip1559FeesNotSupportedError()
 
@@ -354,7 +377,7 @@ export async function prepareTransactionRequest<
     }
   }
 
-  assertRequest(request as AssertRequestParameters)
+  assertRequest(request)
 
   delete request.parameters
 
