@@ -1,0 +1,52 @@
+# serializeTransaction
+
+Encode a Core Space transaction as a hex string. The result is an unsigned signing payload when the input has no signature. Supplying a signature produces raw bytes in the format used by [`sendRawTransaction`](/docs/actions/wallet/sendRawTransaction).
+
+## Usage
+
+You can encode the result of [`parseTransaction`](/docs/utilities/parseTransaction) directly. To get the original signing payload, separate the signature from the transaction fields.
+
+```ts twoslash
+import { keccak256, parseTransaction, serializeTransaction } from "cive";
+
+const serializedTransaction =
+  "0x63667802f877f380843b9aca0084b2d05e00825208941bd8995b43b44f90af875bbe21ad40e89124d3cf880de0b6b3a76400008064827a6980c080a0e1afee4f8571b65bdbb7d8c1be63db08ed4fc43453bd3803a418762397004f6ca059f3c38dd1c9d43d3dd97b6475ce1904ed291b49fc2acb567c5b6503c950ece0";
+const transaction = parseTransaction({ serializedTransaction, networkId: 42 });
+
+const signed = serializeTransaction(transaction);
+const transactionHash = keccak256(signed);
+
+const { r, s, v, ...body } = transaction;
+const unsigned = serializeTransaction(body);
+const signingHash = keccak256(unsigned);
+
+if (v !== undefined) {
+  const restored = serializeTransaction(body, { r, s, v });
+  // restored === signed
+}
+```
+
+If the input came from a Rust Debug RPC response with an outer RLP wrapper, re-encoding produces the raw transaction bytes. Use those bytes to calculate the transaction hash.
+
+## Parameters
+
+### transaction
+
+A `TransactionSerializable` object. Set `type` to `legacy`, `eip2930`, or `eip1559`. When omitted, the serializer infers CIP-1559 from either fee cap, CIP-2930 from `gasPrice` with an access list, or Legacy from `gasPrice` alone.
+
+- Use `number` for `chainId` and `nonce`. Typed transactions require `chainId`, and Legacy defaults to `1`. The nonce must be a non-negative safe integer.
+- Use unsigned `bigint` values for `gas`, `value`, fees, `storageLimit`, and `epochHeight`. Both `storageLimit` and `epochHeight` are limited to 64 bits.
+- Use CIP-37 addresses for `to` and access list entries. Each storage key must be 32 bytes. Omit `to` or set it to `null` to encode contract creation.
+- Supply `data` as a hex string containing whole bytes.
+
+Serialization preserves historical fee fields without checking current transaction pool rules. It makes no RPC calls.
+
+For a new transaction, [`prepareTransactionRequest`](/docs/actions/wallet/prepareTransactionRequest) can fill in the nonce, epoch height, fees, gas and storage estimates. If you edit any signed field, [sign the updated transaction](/docs/accounts/signTransaction) before broadcasting. Re-encoding alone keeps the old signature.
+
+### signature (optional)
+
+The second argument accepts `{ r, s, v }` and takes precedence over a signature on the transaction. Core Space uses `0n` or `1n` for `v`. Supply `r` and `s` together. The serializer checks their range and requires a low `s` value.
+
+## Returns
+
+A hex string. Legacy uses RLP directly. CIP-2930 and CIP-1559 prefix the RLP payload with `0x63667801` and `0x63667802`, respectively.

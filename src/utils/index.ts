@@ -126,6 +126,42 @@ export {
   formatTransactionRequest,
 } from './formatters/transactionRequest.js'
 
+export type {
+  AccessList,
+  TransactionSerializable,
+  TransactionSerializableLegacy,
+  TransactionSerializableEIP2930,
+  TransactionSerializableEIP1559,
+  TransactionSerialized,
+  TransactionSerializedGeneric,
+  TransactionSerializedLegacy,
+  TransactionSerializedEIP2930,
+  TransactionSerializedEIP1559,
+} from '../types/transaction.js'
+
+export type { GetTransactionType } from './transaction/getTransactionType.js'
+
+export {
+  type ParseTransactionParameters,
+  type ParseTransactionReturnType,
+  type ParseTransactionErrorType,
+  parseTransaction,
+} from './transaction/parseTransaction.js'
+
+export {
+  type SerializedTransactionReturnType,
+  type SerializeTransactionErrorType,
+  type SerializeTransactionFn,
+  serializeTransaction,
+} from './transaction/serializeTransaction.js'
+
+export {
+  type RecoverTransactionAddressParameters,
+  type RecoverTransactionAddressReturnType,
+  type RecoverTransactionAddressErrorType,
+  recoverTransactionAddress,
+} from './signature/recoverTransactionAddress.js'
+
 export {
   type HashDomainErrorType,
   type HashTypedDataParameters,

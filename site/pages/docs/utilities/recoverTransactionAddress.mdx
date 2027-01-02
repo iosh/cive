@@ -1,0 +1,32 @@
+# recoverTransactionAddress
+
+Recover the sender's CIP-37 address from a signed Core Space transaction. This operation runs locally and requires only the signed bytes and the network ID.
+
+## Usage
+
+```ts twoslash
+import { recoverTransactionAddress } from "cive/utils";
+
+const serializedTransaction =
+  "0x63667802f877f380843b9aca0084b2d05e00825208941bd8995b43b44f90af875bbe21ad40e89124d3cf880de0b6b3a76400008064827a6980c080a0e1afee4f8571b65bdbb7d8c1be63db08ed4fc43453bd3803a418762397004f6ca059f3c38dd1c9d43d3dd97b6475ce1904ed291b49fc2acb567c5b6503c950ece0";
+
+const sender = await recoverTransactionAddress({
+  serializedTransaction,
+  networkId: 42,
+});
+// "net42:aantz09uyzyk3g4cgusf5eu9rh9mer3ucja3nsp4n8"
+```
+
+## Parameters
+
+### serializedTransaction
+
+A signed Legacy, CIP-2930, or CIP-1559 transaction in hex. The same signed formats accepted by [`parseTransaction`](/docs/utilities/parseTransaction) work here. An unsigned payload has no sender signature and will throw.
+
+### networkId
+
+The numeric network ID to use for the recovered address. Mainnet uses `1029` and testnet uses `1`. On a private network, this value can differ from the transaction's `chainId`.
+
+## Returns
+
+A promise resolving to a compact CIP-37 user address. The signature covers the unsigned transaction body and any type prefix. To check who signed a transaction, compare the result with the expected sender. To check execution, use [`getTransactionReceipt`](/docs/actions/public/getTransactionReceipt) with the transaction hash.

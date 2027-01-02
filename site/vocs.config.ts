@@ -411,6 +411,24 @@ export default defineConfig({
         ],
       },
       {
+        text: 'Transaction Utilities',
+        collapsed: true,
+        items: [
+          {
+            text: 'parseTransaction',
+            link: '/docs/utilities/parseTransaction',
+          },
+          {
+            text: 'serializeTransaction',
+            link: '/docs/utilities/serializeTransaction',
+          },
+          {
+            text: 'recoverTransactionAddress',
+            link: '/docs/utilities/recoverTransactionAddress',
+          },
+        ],
+      },
+      {
         text: 'Contract',
         collapsed: true,
         items: [

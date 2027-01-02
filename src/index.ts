@@ -140,6 +140,8 @@ export {
 
 export { toHex } from 'viem/utils'
 
+export type { FeeValuesLegacy, FeeValuesEIP1559 } from './types/fee.js'
+
 export type {
   ByteArray,
   Hash,
@@ -149,6 +151,42 @@ export type {
   CompactSignature,
   SignableMessage,
 } from './types/misc.js'
+
+export type {
+  AccessList,
+  TransactionSerializable,
+  TransactionSerializableLegacy,
+  TransactionSerializableEIP2930,
+  TransactionSerializableEIP1559,
+  TransactionSerialized,
+  TransactionSerializedGeneric,
+  TransactionSerializedLegacy,
+  TransactionSerializedEIP2930,
+  TransactionSerializedEIP1559,
+} from './types/transaction.js'
+
+export type { GetTransactionType } from './utils/transaction/getTransactionType.js'
+
+export {
+  type ParseTransactionParameters,
+  type ParseTransactionReturnType,
+  type ParseTransactionErrorType,
+  parseTransaction,
+} from './utils/transaction/parseTransaction.js'
+
+export {
+  type SerializedTransactionReturnType,
+  type SerializeTransactionErrorType,
+  type SerializeTransactionFn,
+  serializeTransaction,
+} from './utils/transaction/serializeTransaction.js'
+
+export {
+  type RecoverTransactionAddressParameters,
+  type RecoverTransactionAddressReturnType,
+  type RecoverTransactionAddressErrorType,
+  recoverTransactionAddress,
+} from './utils/signature/recoverTransactionAddress.js'
 
 export {
   type EncodePackedErrorType,

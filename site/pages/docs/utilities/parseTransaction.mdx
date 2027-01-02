@@ -1,0 +1,49 @@
+# parseTransaction
+
+Decode an unsigned signing payload or a signed Core Space transaction offline. If you only have a transaction hash, use [`getTransaction`](/docs/actions/public/getTransaction) to look it up on a node.
+
+## Usage
+
+This signed CIP-1559 transaction transfers 1 CFX on a local network. Its chain ID is 31337 and its network ID is 42.
+
+```ts twoslash
+import { formatCFX, parseTransaction } from "cive";
+
+const serializedTransaction =
+  "0x63667802f877f380843b9aca0084b2d05e00825208941bd8995b43b44f90af875bbe21ad40e89124d3cf880de0b6b3a76400008064827a6980c080a0e1afee4f8571b65bdbb7d8c1be63db08ed4fc43453bd3803a418762397004f6ca059f3c38dd1c9d43d3dd97b6475ce1904ed291b49fc2acb567c5b6503c950ece0";
+
+const transaction = parseTransaction({ serializedTransaction, networkId: 42 });
+transaction.type; // "eip1559"
+transaction.chainId; // 31337
+transaction.to; // "net42:aar7vgm5js4e9eftu7r56jrrjdykckgx36shf49vff"
+formatCFX(transaction.value); // "1"
+transaction.epochHeight; // 100n
+transaction.v; // 0n
+```
+
+## Parameters
+
+### serializedTransaction
+
+Supply a hex string containing the complete transaction bytes. The parser also accepts the single RLP byte-string wrapper that the Rust node's Debug `cfx_signTransaction` method adds to signed CIP-2930 and CIP-1559 transactions.
+
+### networkId
+
+Supply the numeric network ID for the CIP-37 addresses in `to` and `accessList`. Use `1029` for mainnet or `1` for testnet. A private node can set its network ID independently of the `chainId` carried in the transaction. If you have a connected client, [`getStatus`](/docs/actions/public/getStatus) reports both IDs.
+
+## Returns
+
+The parser rejects malformed RLP and non-canonical integers. The result includes `type`, `chainId`, `nonce`, `gas`, `to`, `value`, `storageLimit`, `epochHeight`, and `data`. The remaining fields depend on the format.
+
+| Format | `type` | Additional fields |
+| --- | --- | --- |
+| Legacy | `legacy` | `gasPrice` |
+| CIP-2930 | `eip2930` | `gasPrice`, `accessList` |
+| CIP-1559 | `eip1559` | `maxPriorityFeePerGas`, `maxFeePerGas`, `accessList` |
+
+- `chainId` and `nonce` are numbers. A nonce above `Number.MAX_SAFE_INTEGER` throws to prevent rounding.
+- Gas, storage, epoch height, fees, and value are `bigint` quantities. Value is in Drip, gas prices are in Drip per unit of gas, and `storageLimit` is in bytes.
+- `to` is `null` for contract creation. `data` contains the original bytes. Use [`decodeFunctionData`](/docs/contract/decodeFunctionData) with the contract ABI to inspect a function call.
+- Signed transactions also include the recovery bit `v` (`0n` or `1n`) and the 32-byte hex values `r` and `s`. Test for `v !== undefined` to include signatures with `v = 0n`.
+
+Use [`recoverTransactionAddress`](/docs/utilities/recoverTransactionAddress) to get the sender and [`serializeTransaction`](/docs/utilities/serializeTransaction) to encode the result again.

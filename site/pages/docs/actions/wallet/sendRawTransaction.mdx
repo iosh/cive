@@ -1,56 +1,34 @@
 # sendRawTransaction
 
-Sends a signed transaction to the network. Can be used with both [`Public Clients`](/docs/clients/public) and [`Wallet Clients`](/docs/clients/wallet).
+Broadcast a signed Core Space transaction using a [Public Client](/docs/clients/public) or a [Wallet Client](/docs/clients/wallet).
 
 ## Usage
 
-:::code-group
+This function prepares a testnet transfer, [signs it locally](/docs/accounts/signTransaction), then submits the signed bytes. Pass a funded testnet account, a testnet recipient and a value in Drip.
 
-```ts twoslash [example.ts]
-import { account, walletClient } from "./config";
+```ts twoslash
+import { type Address, createWalletClient, http } from "cive";
+import type { LocalAccount } from "cive/accounts";
+import { testnet } from "cive/chains";
 
-const request = await walletClient.prepareTransactionRequest({
-  account,
-  to: "cfx:...",
-  value: 1000000000000000000n,
-});
+const client = createWalletClient({ chain: testnet, transport: http() });
 
-const serializedTransaction = await walletClient.signTransaction(request);
-
-const hash = await walletClient.sendRawTransaction({ serializedTransaction }); // [!code focus]
+export async function sendTransfer(account: LocalAccount, to: Address<1>, value: bigint) {
+  const request = await client.prepareTransactionRequest({ account, to, value });
+  const serializedTransaction = await account.signTransaction(request);
+  return client.sendRawTransaction({ serializedTransaction }); // [!code focus]
+}
 ```
-
-```ts twoslash [config.ts] filename="config.ts"
-import {privateKeyToAccount} from "cive/accounts";
-// [!include ~/snippets/walletClient.ts]
-
-// export const [account] = await walletClient.getAddresses();
-// @log: ↑ JSON-RPC Account
-export const account = privateKeyToAccount("0x...", { networkId: mainnet.id });
-// @log: ↑ Local Account
-```
-
-:::
-
-## Returns
-
-[`Hash`](#TODO)
-
-The [Transaction](#TODO) hash.
 
 ## Parameters
 
 ### serializedTransaction
 
-- **Type:** `Hex`
+The signed transaction bytes as a `Hex` string. The client forwards these bytes unchanged. If a Rust Debug `cfx_signTransaction` response includes an outer RLP wrapper, use [`parseTransaction`](/docs/utilities/parseTransaction) followed by [`serializeTransaction`](/docs/utilities/serializeTransaction) to get the raw transaction.
 
-The signed serialized transaction.
+## Returns
 
-```ts
-const signature = await walletClient.sendRawTransaction({
-  serializedTransaction: "0x...........", // [!code focus]
-});
-```
+A promise resolving to the transaction hash if the node accepts the submission. Use [`getTransaction`](/docs/actions/public/getTransaction) to look it up and [`getTransactionReceipt`](/docs/actions/public/getTransactionReceipt) to check the execution outcome.
 
 ## JSON-RPC Method
 
