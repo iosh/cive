@@ -1,9 +1,8 @@
-import type {} from 'viem'
 import type {
   Chain,
   ExtractChainFormatterReturnType,
 } from '../../types/chain.js'
-import type { RpcTransactionReceipt } from '../../types/rpc.js'
+import type { RpcEpochReceipt, RpcTransactionReceipt } from '../../types/rpc.js'
 import type { TransactionReceipt } from '../../types/transaction.js'
 import type { ExactPartial } from '../../types/utils.js'
 import { formatLog } from './log.js'
@@ -23,9 +22,23 @@ export const receiptOutcomeStatuses = {
   '0x2': 'skipped',
 } as const
 
+const evmOutcomeStatuses = {
+  '0x0': 'failed',
+  '0x1': 'success',
+  '0xff': 'skipped',
+} as const
+
 export function formatTransactionReceipt(
-  transactionReceipt: ExactPartial<RpcTransactionReceipt>,
+  transactionReceipt: ExactPartial<RpcTransactionReceipt | RpcEpochReceipt>,
 ) {
+  const { space, outcomeStatus } = transactionReceipt
+  const statuses: Partial<
+    Record<
+      RpcEpochReceipt['outcomeStatus'],
+      TransactionReceipt['outcomeStatus']
+    >
+  > = space === 'evm' ? evmOutcomeStatuses : receiptOutcomeStatuses
+
   const receipt = {
     ...transactionReceipt,
     to: transactionReceipt.to ?? null,
@@ -51,9 +64,7 @@ export function formatTransactionReceipt(
           collaterals: item.collaterals ? BigInt(item.collaterals) : null,
         }))
       : [],
-    outcomeStatus: transactionReceipt.outcomeStatus
-      ? receiptOutcomeStatuses[transactionReceipt.outcomeStatus]
-      : null,
+    outcomeStatus: outcomeStatus ? statuses[outcomeStatus] : null,
     logs: transactionReceipt.logs
       ? transactionReceipt.logs.map((log) => formatLog(log))
       : [],
@@ -74,7 +85,7 @@ export function formatTransactionReceipt(
 }
 
 export function formatTransactionReceipts(
-  transactionReceipts: ExactPartial<RpcTransactionReceipt>[][],
+  transactionReceipts: ExactPartial<RpcEpochReceipt>[][],
 ) {
   return transactionReceipts.map((item) => item.map(formatTransactionReceipt))
 }

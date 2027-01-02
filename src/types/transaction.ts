@@ -86,9 +86,7 @@ export type TransactionReceipt<
    * hash of the state root after the execution of the corresponding block. 0 if the state root is not available.
    */
   stateRoot: Hash
-  /**
-   * the outcome status code. 0x0 means success. 0x1 means failed. 0x2 means skipped
-   */
+  /** Execution outcome. The RPC status codes depend on the receipt's space. */
   outcomeStatus: TOutcomeStatus
   /**
    * bloom filter for light clients to quickly retrieve related logs.

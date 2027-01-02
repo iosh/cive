@@ -7,6 +7,7 @@ import type {
   RpcChainAccount,
   RpcChainChange,
   RpcDeposit,
+  RpcEpochReceipt,
   RpcEpochTrace,
   RpcFeeHistory,
   RpcFilterRevert,
@@ -737,7 +738,7 @@ export type PublicRpcSchema = [
       epoch: RpcBlockHashOrEpochNumber,
       includeEthReceipts?: boolean | undefined,
     ]
-    ReturnType: RpcTransactionReceipt[][] | null
+    ReturnType: RpcEpochReceipt[][] | null
   },
   /**
    * @description Get block traces by block hash

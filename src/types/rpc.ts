@@ -98,6 +98,12 @@ export type RpcTransactionReceipt = TransactionReceipt<
   TransactionType
 >
 
+export type RpcEpochReceipt =
+  | (RpcTransactionReceipt & { space?: 'native' | undefined })
+  | (TransactionReceipt<Quantity, Index, '0x0' | '0x1' | '0xff'> & {
+      space: 'evm'
+    })
+
 export type RpcChainAccount = ChainAccount<Quantity>
 
 export type RpcNodeState = NodeState<Quantity, Index>
