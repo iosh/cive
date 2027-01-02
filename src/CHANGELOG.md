@@ -1,5 +1,30 @@
 # cive
 
+## 0.9.0
+
+### Minor Changes
+
+- ccda824: Add `traceEpoch` public action (`trace_epoch`) and `EpochTrace` / `EthLocalizedTrace` types.
+- abf61bb: Fix action and type export names, and export missing actions, chains, and types.
+- 134342b: Align Core Space fee history, receipt, and transaction formatting with Conflux RPC (`FeeHistory.oldestEpoch`, `TransactionReceipt.logs`/`to`/`accumulatedGasUsed`/`space`/`storageReleased`, `Transaction.yParity`, and `0x63667801`/`0x63667802` serialized prefixes).
+- f0c4376: Align pending account, storage root, filter changes, log, and epoch receipts types and formatting with Conflux Core Space RPC.
+- 772e2fc: Add `parseTransaction`, `serializeTransaction`, and `recoverTransactionAddress` to `cive` and `cive/utils` for offline Core Space transaction handling.
+- 45b869d: Support `blockHash` and `requirePivot` for Core Space reads, epoch receipts, and signature verification, with one top-level selector per `multicall` and paired `factory` and `factoryData` options for signature verification.
+- 2d6dbde: Add `watchEpochs` for ordered block hashes, plus `watchEvent` and `watchContractEvent` for live Core Space logs with reorg notifications.
+- 55b59b5: Replace legacy local-node test actions with Core Space `xcfx_*` dev actions (mining, time, state overrides, impersonation, snapshots, txpool, reorg/tree-graph, and `sendUnsignedTransaction`).
+
+### Patch Changes
+
+- 4163a68: Allow `simulateContract`, `getLogs`, `getFilterLogs`, and `getFilterChanges` to work without a configured chain.
+- 731548c: Reject characters outside the CIP-37 alphabet and handle integer network IDs from `1` through `0xffffffff` consistently.
+- 56247d7: Preserve explicit fees during estimation, pass the same unsigned copy to both serializer calls when signing locally, and reject unsafe nonces, incomplete data bytes, conflicting fees and priority fees above the cap.
+- 1daa896: Mark type declarations as ES modules so TypeScript catches invalid default imports from `cive` under `NodeNext`.
+- 3fab458: Fix eSpace receipt statuses in `getEpochReceipts`.
+- 28a7cbb: Update `localhostNode` default WebSocket URL port to `12537` and relax nullable fields (`gasUsed`, `baseFeePerGas`, `posReference`) on early/genesis block types.
+- 5ff66f9: Fix log formatting to use the correct RPC fields for `logIndex` and `transactionLogIndex`.
+- 0151e34: Fix transaction preparation, request field forwarding (`epochHeight`, `storageLimit`, `type`, `accessList`), gas/storage estimation without hardcoded `21000`, and chainless `multicall`/`readContract` handling.
+- 54542f8: Reduce package size and clean up unused dependencies.
+
 ## 0.8.5
 
 ### Patch Changes
